@@ -1,0 +1,21 @@
+{
+  "app": "skibbo",
+  "version": 1,
+  "settings": {
+    "lang": {
+      "family": true,
+      "default": "de"
+    },
+    "theme": {
+      "family": true,
+      "fixed": "light"
+    },
+    "sounds": {
+      "family": true,
+      "default": false
+    },
+    "motion": {
+      "family": true
+    }
+  }
+}

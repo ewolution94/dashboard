@@ -1,0 +1,202 @@
+{
+  "app": "aale-spiele",
+  "version": 1,
+  "settings": {
+    "lang": {
+      "family": true
+    },
+    "theme": {
+      "family": true
+    },
+    "motion": {
+      "family": true
+    },
+    "games": {
+      "type": "items",
+      "group": {
+        "en": "Games",
+        "de": "Spiele"
+      },
+      "label": {
+        "en": "Games",
+        "de": "Spiele"
+      },
+      "help": {
+        "en": "On and off for the list and the draw, in the page’s order. Atrium’s tile reads the same list.",
+        "de": "An und aus für die Liste und die Ziehung, in der Reihenfolge der Seite. Die Kachel in Atrium liest dieselbe Liste."
+      },
+      "ids": [
+        {
+          "id": "skribbl",
+          "label": "skribbl.io",
+          "hint": {
+            "en": "Drawing",
+            "de": "Zeichnen"
+          }
+        },
+        {
+          "id": "kritzle",
+          "label": "Kritzle",
+          "hint": {
+            "en": "Drawing",
+            "de": "Zeichnen"
+          }
+        },
+        {
+          "id": "gartic-phone",
+          "label": "Gartic Phone",
+          "hint": {
+            "en": "Drawing",
+            "de": "Zeichnen"
+          }
+        },
+        {
+          "id": "codenames",
+          "label": "Codenames",
+          "hint": {
+            "en": "Guessing",
+            "de": "Raten"
+          }
+        },
+        {
+          "id": "cdnms",
+          "label": "CDNMS",
+          "hint": {
+            "en": "Guessing",
+            "de": "Raten"
+          }
+        },
+        {
+          "id": "travle",
+          "label": "Travle",
+          "hint": {
+            "en": "Geography",
+            "de": "Geografie"
+          }
+        },
+        {
+          "id": "impromptu",
+          "label": "Impromptu",
+          "hint": {
+            "en": "Drawing",
+            "de": "Zeichnen"
+          }
+        },
+        {
+          "id": "songlio",
+          "label": "Songlio",
+          "hint": {
+            "en": "Guessing",
+            "de": "Raten"
+          }
+        },
+        {
+          "id": "guess-the-price",
+          "label": "Guess the Price",
+          "hint": {
+            "en": "Guessing",
+            "de": "Raten"
+          }
+        },
+        {
+          "id": "schaetzle",
+          "label": "Schätzle",
+          "hint": {
+            "en": "Guessing",
+            "de": "Raten"
+          }
+        },
+        {
+          "id": "vollmond",
+          "label": "Vollmond",
+          "hint": {
+            "en": "Guessing",
+            "de": "Raten"
+          }
+        },
+        {
+          "id": "stichle",
+          "label": "Stichle",
+          "hint": {
+            "en": "Guessing",
+            "de": "Raten"
+          }
+        },
+        {
+          "id": "stammtisch",
+          "label": "Stammtisch",
+          "hint": {
+            "en": "Guessing",
+            "de": "Raten"
+          }
+        },
+        {
+          "id": "wuerfle",
+          "label": "Würfle",
+          "hint": {
+            "en": "Guessing",
+            "de": "Raten"
+          }
+        },
+        {
+          "id": "yksi",
+          "label": "Yksi",
+          "hint": {
+            "en": "Guessing",
+            "de": "Raten"
+          }
+        },
+        {
+          "id": "skibbo",
+          "label": "Skibbo",
+          "hint": {
+            "en": "Guessing",
+            "de": "Raten"
+          }
+        },
+        {
+          "id": "geoguessr",
+          "label": "GeoGuessr",
+          "hint": {
+            "en": "Geography",
+            "de": "Geografie"
+          }
+        },
+        {
+          "id": "curvecrash",
+          "label": "CurveCrash",
+          "hint": {
+            "en": "Action",
+            "de": "Action"
+          }
+        },
+        {
+          "id": "curveextreme",
+          "label": "CurveExtreme",
+          "hint": {
+            "en": "Action",
+            "de": "Action"
+          }
+        },
+        {
+          "id": "haxball",
+          "label": "HaxBall",
+          "hint": {
+            "en": "Action",
+            "de": "Action"
+          }
+        }
+      ],
+      "fields": {
+        "on": {
+          "type": "bool",
+          "default": true,
+          "label": {
+            "en": "In the list and the draw",
+            "de": "In der Liste und der Ziehung"
+          }
+        }
+      }
+    }
+  }
+}

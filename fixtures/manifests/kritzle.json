@@ -1,0 +1,20 @@
+{
+  "app": "kritzle",
+  "version": 1,
+  "settings": {
+    "lang": {
+      "family": true
+    },
+    "theme": {
+      "family": true,
+      "fixed": "light"
+    },
+    "sounds": {
+      "family": true,
+      "default": true
+    },
+    "motion": {
+      "family": true
+    }
+  }
+}

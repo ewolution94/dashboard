@@ -1,0 +1,232 @@
+{
+  "groups": [
+    {
+      "id": "web",
+      "label": {
+        "en": "On the web",
+        "de": "Im Web"
+      },
+      "short": {
+        "en": "Web",
+        "de": "Web"
+      }
+    },
+    {
+      "id": "meet",
+      "label": {
+        "en": "Afternoon meeting",
+        "de": "Nachmittagsrunde"
+      },
+      "short": {
+        "en": "Meeting",
+        "de": "Runde"
+      }
+    },
+    {
+      "id": "private",
+      "label": {
+        "en": "Private",
+        "de": "Privat"
+      },
+      "short": {
+        "en": "Private",
+        "de": "Privat"
+      }
+    },
+    {
+      "id": "owner",
+      "label": {
+        "en": "Owner",
+        "de": "Nur für mich"
+      },
+      "short": {
+        "en": "Owner",
+        "de": "Nur ich"
+      }
+    }
+  ],
+  "apps": [
+    {
+      "slug": "landing",
+      "name": "Landing",
+      "host": "ewolution.cloud",
+      "group": "web"
+    },
+    {
+      "slug": "clinch",
+      "name": "Clinch",
+      "host": "clinch.ewolution.cloud",
+      "group": "web"
+    },
+    {
+      "slug": "planum",
+      "name": "Planum",
+      "host": "planum.ewolution.cloud",
+      "group": "web",
+      "repo": "room-play-space"
+    },
+    {
+      "slug": "axioma",
+      "name": "Axioma",
+      "host": "axioma.ewolution.cloud",
+      "group": "web",
+      "repo": "pokemon-scrapper"
+    },
+    {
+      "slug": "fermata",
+      "name": "Fermata",
+      "host": "fermata.ewolution.cloud",
+      "group": "web"
+    },
+    {
+      "slug": "cantina",
+      "name": "Cantina",
+      "host": "cantina.ewolution.cloud",
+      "group": "web"
+    },
+    {
+      "slug": "pulse",
+      "name": "Pulse",
+      "host": "pulse.ewolution.cloud",
+      "group": "web"
+    },
+    {
+      "slug": "atrium",
+      "name": "Atrium",
+      "host": "apps.ewolution.cloud",
+      "group": "web"
+    },
+    {
+      "slug": "tcgsl",
+      "name": "TCGSL",
+      "host": "tcgsl.ewolution.cloud",
+      "group": "web"
+    },
+    {
+      "slug": "pokeproxy",
+      "name": "PokeProxy",
+      "host": "pokeproxy.ewolution.cloud",
+      "group": "web"
+    },
+    {
+      "slug": "pitcher",
+      "name": "Pitcher",
+      "host": "pitcher.ewolution.cloud",
+      "group": "web"
+    },
+    {
+      "slug": "fundus",
+      "name": "Fundus",
+      "host": "fundus.ewolution.cloud",
+      "group": "web"
+    },
+    {
+      "slug": "linea",
+      "name": "Linea",
+      "host": "linea.ewolution.cloud",
+      "group": "web"
+    },
+    {
+      "slug": "aale-spiele",
+      "name": "Aale Spiele",
+      "host": "aale-spiele.ewolution.cloud",
+      "group": "meet"
+    },
+    {
+      "slug": "schaetzle",
+      "name": "Schätzle",
+      "host": "schaetzle.ewolution.cloud",
+      "group": "meet"
+    },
+    {
+      "slug": "vollmond",
+      "name": "Vollmond",
+      "host": "vollmond.ewolution.cloud",
+      "group": "meet"
+    },
+    {
+      "slug": "kritzle",
+      "name": "Kritzle",
+      "host": "kritzle.ewolution.cloud",
+      "group": "meet"
+    },
+    {
+      "slug": "cdnms",
+      "name": "CDNMS",
+      "host": "cdnms.ewolution.cloud",
+      "group": "meet"
+    },
+    {
+      "slug": "stichle",
+      "name": "Stichle",
+      "host": "stichle.ewolution.cloud",
+      "group": "meet"
+    },
+    {
+      "slug": "stammtisch",
+      "name": "Stammtisch",
+      "host": "stammtisch.ewolution.cloud",
+      "group": "meet"
+    },
+    {
+      "slug": "wuerfle",
+      "name": "Würfle",
+      "host": "wuerfle.ewolution.cloud",
+      "group": "meet"
+    },
+    {
+      "slug": "yksi",
+      "name": "Yksi",
+      "host": "yksi.ewolution.cloud",
+      "group": "meet"
+    },
+    {
+      "slug": "skibbo",
+      "name": "Skibbo",
+      "host": "skibbo.ewolution.cloud",
+      "group": "meet"
+    },
+    {
+      "slug": "randomiser",
+      "name": "Randomiser",
+      "host": "randomiser.ewolution.cloud",
+      "group": "meet"
+    },
+    {
+      "slug": "curveextreme",
+      "name": "CurveExtreme",
+      "host": "curveextreme.ewolution.cloud",
+      "group": "meet"
+    },
+    {
+      "slug": "verso",
+      "name": "Verso",
+      "host": "verso.ewolution.cloud",
+      "group": "private"
+    },
+    {
+      "slug": "encore",
+      "name": "Encore",
+      "host": "encore.ewolution.cloud",
+      "group": "private"
+    },
+    {
+      "slug": "census",
+      "name": "Census",
+      "host": "census.ewolution.cloud",
+      "group": "owner"
+    },
+    {
+      "slug": "prospekt",
+      "name": "Prospekt",
+      "host": "prospekt.ewolution.cloud",
+      "group": "owner"
+    },
+    {
+      "slug": "folio",
+      "name": "Folio",
+      "host": "folio.ewolution.cloud",
+      "group": "owner"
+    }
+  ]
+}

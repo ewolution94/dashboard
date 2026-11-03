@@ -1,0 +1,86 @@
+// The page's addresses: one document, every path drawn here (the server sends index.html for every
+// path without an extension).
+//
+//   /                      Overview
+//   /family                the family's defaults and who gets what
+//   /history               every change
+//   /apps/<slug>           one app's settings
+//   /apps/<slug>/<page>    one of its layout pages (Atrium's wall, the landing's pins, …)
+
+export type Route =
+  | { name: 'overview' }
+  | { name: 'family' }
+  | { name: 'history' }
+  | { name: 'app'; slug: string }
+  | { name: 'page'; slug: string; page: string }
+  | { name: 'missing' };
+
+function parse(pathname: string): Route {
+  const parts = pathname.split('/').filter(Boolean).map((p) => decodeURIComponent(p));
+  if (!parts.length) return { name: 'overview' };
+  if (parts.length === 1 && parts[0] === 'family') return { name: 'family' };
+  if (parts.length === 1 && parts[0] === 'history') return { name: 'history' };
+  if (parts[0] === 'apps' && parts.length === 2) return { name: 'app', slug: parts[1] };
+  if (parts[0] === 'apps' && parts.length === 3) return { name: 'page', slug: parts[1], page: parts[2] };
+  return { name: 'missing' };
+}
+
+export function pathOf(route: Route): string {
+  switch (route.name) {
+    case 'overview':
+      return '/';
+    case 'family':
+    case 'history':
+      return `/${route.name}`;
+    case 'app':
+      return `/apps/${route.slug}`;
+    case 'page':
+      return `/apps/${route.slug}/${route.page}`;
+    default:
+      return '/';
+  }
+}
+
+class Router {
+  route = $state<Route>(parse(location.pathname));
+  /** How many steps into the page the visitor went: Back goes back only within Dashboard. */
+  #depth = 0;
+
+  constructor() {
+    addEventListener('popstate', () => {
+      this.#depth = Math.max(0, this.#depth - 1);
+      this.route = parse(location.pathname);
+    });
+  }
+
+  go(path: string) {
+    if (path === location.pathname) return;
+    history.pushState(null, '', path);
+    this.#depth += 1;
+    this.route = parse(path);
+    scrollTo({ top: 0 });
+  }
+
+  back(fallback = '/') {
+    if (this.#depth > 0) history.back();
+    else this.go(fallback);
+  }
+
+  /** For <a href> inside the page: a plain click stays in the page, a modified one opens a tab. */
+  follow = (event: MouseEvent) => {
+    const a = (event.currentTarget as HTMLElement).closest('a');
+    if (!a || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (a.target || a.origin !== location.origin) return;
+    event.preventDefault();
+    this.go(a.pathname);
+  };
+
+  /** The same for Folio's ewo-button with an href, whose <a> sits in its shadow root. */
+  to = (path: string) => (event: MouseEvent) => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    this.go(path);
+  };
+}
+
+export const router = new Router();

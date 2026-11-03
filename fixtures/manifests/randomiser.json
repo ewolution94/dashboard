@@ -1,0 +1,16 @@
+{
+  "app": "randomiser",
+  "version": 1,
+  "settings": {
+    "lang": {
+      "family": true
+    },
+    "theme": {
+      "family": true,
+      "fixed": "light"
+    },
+    "motion": {
+      "family": true
+    }
+  }
+}

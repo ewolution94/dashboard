@@ -1,0 +1,21 @@
+{
+  "app": "cdnms",
+  "version": 1,
+  "settings": {
+    "lang": {
+      "family": true,
+      "default": "de"
+    },
+    "theme": {
+      "family": true,
+      "fixed": "light"
+    },
+    "sounds": {
+      "family": true,
+      "default": true
+    },
+    "motion": {
+      "family": true
+    }
+  }
+}

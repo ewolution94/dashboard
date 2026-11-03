@@ -1,0 +1,671 @@
+{
+  "app": "atrium",
+  "version": 1,
+  "settings": {
+    "lang": {
+      "family": true
+    },
+    "theme": {
+      "family": true
+    },
+    "motion": {
+      "family": true
+    },
+    "wall": {
+      "type": "layout",
+      "group": {
+        "en": "Wall",
+        "de": "Wand"
+      },
+      "label": {
+        "en": "Wall",
+        "de": "Wand"
+      },
+      "help": {
+        "en": "The tiles at apps.ewolution.cloud: their places on a desktop and at mid width, and their order and height on a phone.",
+        "de": "Die Kacheln auf apps.ewolution.cloud: ihre Plätze am Desktop und in mittlerer Breite, Reihenfolge und Höhe am Telefon."
+      },
+      "grids": {
+        "wide": {
+          "columns": 12,
+          "label": {
+            "en": "Wide",
+            "de": "Breit"
+          }
+        },
+        "mid": {
+          "columns": 6,
+          "label": {
+            "en": "Mid",
+            "de": "Mittel"
+          }
+        }
+      },
+      "groups": [
+        {
+          "id": "web",
+          "label": {
+            "en": "Public",
+            "de": "Öffentlich"
+          }
+        },
+        {
+          "id": "private",
+          "label": {
+            "en": "Private",
+            "de": "Privat"
+          }
+        },
+        {
+          "id": "owner",
+          "label": {
+            "en": "Owner",
+            "de": "Nur für mich"
+          }
+        }
+      ],
+      "tiles": [
+        {
+          "id": "clinch",
+          "label": "Clinch",
+          "group": "web",
+          "min": [
+            4,
+            3
+          ]
+        },
+        {
+          "id": "planum",
+          "label": "Planum",
+          "group": "web",
+          "min": [
+            3,
+            1
+          ]
+        },
+        {
+          "id": "aale-spiele",
+          "label": "Aale Spiele",
+          "group": "web",
+          "min": [
+            3,
+            1
+          ]
+        },
+        {
+          "id": "pulse",
+          "label": "Pulse",
+          "group": "web",
+          "min": [
+            3,
+            1
+          ]
+        },
+        {
+          "id": "cantina",
+          "label": "Cantina",
+          "group": "web",
+          "min": [
+            3,
+            1
+          ]
+        },
+        {
+          "id": "axioma",
+          "label": "Axioma",
+          "group": "web",
+          "min": [
+            3,
+            1
+          ]
+        },
+        {
+          "id": "tcgsl",
+          "label": "TCGSL",
+          "group": "web",
+          "min": [
+            3,
+            1
+          ]
+        },
+        {
+          "id": "fermata",
+          "label": "Fermata",
+          "group": "web",
+          "min": [
+            3,
+            1
+          ]
+        },
+        {
+          "id": "schaetzle",
+          "label": "Schätzle",
+          "group": "web",
+          "min": [
+            3,
+            1
+          ]
+        },
+        {
+          "id": "vollmond",
+          "label": "Vollmond",
+          "group": "web",
+          "min": [
+            3,
+            1
+          ]
+        },
+        {
+          "id": "stichle",
+          "label": "Stichle",
+          "group": "web",
+          "min": [
+            3,
+            1
+          ]
+        },
+        {
+          "id": "kritzle",
+          "label": "Kritzle",
+          "group": "web",
+          "min": [
+            3,
+            1
+          ]
+        },
+        {
+          "id": "cdnms",
+          "label": "CDNMS",
+          "group": "web",
+          "min": [
+            3,
+            1
+          ]
+        },
+        {
+          "id": "stammtisch",
+          "label": "Stammtisch",
+          "group": "web",
+          "min": [
+            3,
+            1
+          ]
+        },
+        {
+          "id": "wuerfle",
+          "label": "Würfle",
+          "group": "web",
+          "min": [
+            3,
+            1
+          ]
+        },
+        {
+          "id": "yksi",
+          "label": "Yksi",
+          "group": "web",
+          "min": [
+            3,
+            1
+          ]
+        },
+        {
+          "id": "skibbo",
+          "label": "Skibbo",
+          "group": "web",
+          "min": [
+            3,
+            1
+          ]
+        },
+        {
+          "id": "randomiser",
+          "label": "Randomiser",
+          "group": "web",
+          "min": [
+            3,
+            1
+          ]
+        },
+        {
+          "id": "curveextreme",
+          "label": "CurveExtreme",
+          "group": "web",
+          "min": [
+            3,
+            1
+          ]
+        },
+        {
+          "id": "pokeproxy",
+          "label": "PokeProxy",
+          "group": "web",
+          "min": [
+            3,
+            1
+          ]
+        },
+        {
+          "id": "pitcher",
+          "label": "Pitcher",
+          "group": "web",
+          "min": [
+            3,
+            1
+          ]
+        },
+        {
+          "id": "fundus",
+          "label": "Fundus",
+          "group": "web",
+          "min": [
+            3,
+            1
+          ]
+        },
+        {
+          "id": "linea",
+          "label": "Linea",
+          "group": "web",
+          "min": [
+            3,
+            1
+          ]
+        },
+        {
+          "id": "verso",
+          "label": "Verso",
+          "group": "private",
+          "min": [
+            3,
+            1
+          ]
+        },
+        {
+          "id": "encore",
+          "label": "Encore",
+          "group": "private",
+          "min": [
+            3,
+            1
+          ]
+        },
+        {
+          "id": "census",
+          "label": "Census",
+          "group": "owner",
+          "min": [
+            3,
+            1
+          ]
+        },
+        {
+          "id": "folio",
+          "label": "Folio",
+          "group": "owner",
+          "min": [
+            3,
+            1
+          ]
+        }
+      ],
+      "heights": [
+        160,
+        290,
+        470
+      ],
+      "base": 290,
+      "default": {
+        "wide": {
+          "columns": 12,
+          "web": {
+            "clinch": [
+              1,
+              1,
+              6,
+              3
+            ],
+            "planum": [
+              7,
+              1,
+              3,
+              2
+            ],
+            "aale-spiele": [
+              10,
+              1,
+              3,
+              2
+            ],
+            "pulse": [
+              7,
+              3,
+              6,
+              1
+            ],
+            "cantina": [
+              1,
+              4,
+              3,
+              2
+            ],
+            "axioma": [
+              4,
+              4,
+              3,
+              2
+            ],
+            "tcgsl": [
+              7,
+              4,
+              3,
+              2
+            ],
+            "fermata": [
+              10,
+              4,
+              3,
+              2
+            ],
+            "schaetzle": [
+              1,
+              6,
+              3,
+              1
+            ],
+            "vollmond": [
+              4,
+              6,
+              3,
+              1
+            ],
+            "stichle": [
+              7,
+              6,
+              6,
+              2
+            ],
+            "kritzle": [
+              1,
+              7,
+              3,
+              1
+            ],
+            "cdnms": [
+              4,
+              7,
+              3,
+              1
+            ],
+            "stammtisch": [
+              1,
+              8,
+              8,
+              1
+            ],
+            "wuerfle": [
+              9,
+              8,
+              4,
+              1
+            ],
+            "yksi": [
+              1,
+              9,
+              6,
+              1
+            ],
+            "skibbo": [
+              7,
+              9,
+              6,
+              1
+            ],
+            "randomiser": [
+              1,
+              10,
+              6,
+              1
+            ],
+            "curveextreme": [
+              7,
+              10,
+              6,
+              1
+            ],
+            "pokeproxy": [
+              1,
+              11,
+              6,
+              1
+            ],
+            "pitcher": [
+              7,
+              11,
+              6,
+              1
+            ],
+            "fundus": [
+              1,
+              12,
+              6,
+              1
+            ],
+            "linea": [
+              7,
+              12,
+              6,
+              1
+            ]
+          },
+          "private": {
+            "verso": [
+              1,
+              1,
+              6,
+              2
+            ],
+            "encore": [
+              7,
+              1,
+              6,
+              2
+            ]
+          },
+          "owner": {
+            "census": [
+              1,
+              1,
+              6,
+              2
+            ],
+            "folio": [
+              7,
+              1,
+              6,
+              2
+            ]
+          }
+        },
+        "mid": {
+          "columns": 6,
+          "web": {
+            "clinch": [
+              1,
+              1,
+              6,
+              3
+            ],
+            "planum": [
+              1,
+              4,
+              3,
+              2
+            ],
+            "axioma": [
+              4,
+              4,
+              3,
+              2
+            ],
+            "pulse": [
+              1,
+              6,
+              6,
+              1
+            ],
+            "cantina": [
+              1,
+              7,
+              3,
+              2
+            ],
+            "fermata": [
+              4,
+              7,
+              3,
+              2
+            ],
+            "aale-spiele": [
+              1,
+              9,
+              3,
+              2
+            ],
+            "tcgsl": [
+              4,
+              9,
+              3,
+              2
+            ],
+            "schaetzle": [
+              1,
+              11,
+              6,
+              1
+            ],
+            "vollmond": [
+              1,
+              12,
+              6,
+              1
+            ],
+            "kritzle": [
+              1,
+              13,
+              6,
+              1
+            ],
+            "cdnms": [
+              1,
+              14,
+              6,
+              1
+            ],
+            "stichle": [
+              1,
+              15,
+              6,
+              2
+            ],
+            "stammtisch": [
+              1,
+              17,
+              6,
+              2
+            ],
+            "wuerfle": [
+              1,
+              19,
+              6,
+              1
+            ],
+            "yksi": [
+              1,
+              20,
+              6,
+              1
+            ],
+            "skibbo": [
+              1,
+              21,
+              6,
+              1
+            ],
+            "randomiser": [
+              1,
+              22,
+              6,
+              1
+            ],
+            "curveextreme": [
+              1,
+              23,
+              6,
+              1
+            ],
+            "pokeproxy": [
+              1,
+              24,
+              6,
+              1
+            ],
+            "pitcher": [
+              1,
+              25,
+              6,
+              1
+            ],
+            "fundus": [
+              1,
+              26,
+              6,
+              1
+            ],
+            "linea": [
+              1,
+              27,
+              6,
+              1
+            ]
+          },
+          "private": {
+            "verso": [
+              1,
+              1,
+              6,
+              2
+            ],
+            "encore": [
+              1,
+              3,
+              6,
+              2
+            ]
+          },
+          "owner": {
+            "census": [
+              1,
+              1,
+              3,
+              2
+            ],
+            "folio": [
+              4,
+              1,
+              3,
+              2
+            ]
+          }
+        },
+        "narrow": {
+          "base": 290,
+          "heights": {
+            "clinch": 470,
+            "pulse": 160
+          }
+        }
+      }
+    }
+  }
+}

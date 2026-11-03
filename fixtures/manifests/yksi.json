@@ -1,0 +1,154 @@
+{
+  "app": "yksi",
+  "version": 1,
+  "settings": {
+    "lang": {
+      "family": true,
+      "default": "de"
+    },
+    "theme": {
+      "family": true
+    },
+    "sounds": {
+      "family": true,
+      "default": false
+    },
+    "motion": {
+      "family": true
+    },
+    "stack": {
+      "type": "bool",
+      "default": false,
+      "group": {
+        "en": "House rules",
+        "de": "Hausregeln"
+      },
+      "label": {
+        "en": "Stack draw cards",
+        "de": "Ziehkarten stapeln"
+      },
+      "help": {
+        "en": "A Draw Two on a Draw Two, a Wild Draw Four on a Four; the sum passes on.",
+        "de": "Eine Zieh Zwei auf eine Zieh Zwei, eine Zieh Vier auf eine Vier; die Summe wandert weiter."
+      }
+    },
+    "jumpIn": {
+      "type": "bool",
+      "default": false,
+      "group": {
+        "en": "House rules",
+        "de": "Hausregeln"
+      },
+      "label": {
+        "en": "Jump in",
+        "de": "Reinwerfen"
+      },
+      "help": {
+        "en": "A card identical to the top one goes down out of turn.",
+        "de": "Eine Karte, die genau der obersten gleicht, darf außer der Reihe gelegt werden."
+      }
+    },
+    "sevenZero": {
+      "type": "bool",
+      "default": false,
+      "group": {
+        "en": "House rules",
+        "de": "Hausregeln"
+      },
+      "label": {
+        "en": "Sevens and zeros",
+        "de": "Sieben und Null"
+      },
+      "help": {
+        "en": "A 7 swaps hands with a player of your choice; a 0 passes every hand on.",
+        "de": "Eine 7 tauscht die Hand mit jemandem nach Wahl; eine 0 gibt alle Hände weiter."
+      }
+    },
+    "drawToPlay": {
+      "type": "bool",
+      "default": false,
+      "group": {
+        "en": "House rules",
+        "de": "Hausregeln"
+      },
+      "label": {
+        "en": "Draw until it fits",
+        "de": "Ziehen, bis es passt"
+      },
+      "help": {
+        "en": "Drawing goes on until a card fits.",
+        "de": "Es wird gezogen, bis eine Karte passt."
+      }
+    },
+    "target": {
+      "type": "enum",
+      "options": [
+        0,
+        200,
+        500
+      ],
+      "labels": {
+        "0": {
+          "en": "One round",
+          "de": "Eine Runde"
+        },
+        "200": {
+          "en": "200 points",
+          "de": "200 Punkte"
+        },
+        "500": {
+          "en": "500 points",
+          "de": "500 Punkte"
+        }
+      },
+      "default": 500,
+      "group": {
+        "en": "New tables",
+        "de": "Neue Tische"
+      },
+      "label": {
+        "en": "Match length",
+        "de": "Spiellänge"
+      },
+      "help": {
+        "en": "Rounds until someone reaches the target.",
+        "de": "Runden, bis jemand das Ziel erreicht."
+      }
+    },
+    "bots": {
+      "type": "enum",
+      "options": [
+        "apprentice",
+        "journeyman",
+        "master"
+      ],
+      "labels": {
+        "apprentice": {
+          "en": "Apprentice",
+          "de": "Lehrling"
+        },
+        "journeyman": {
+          "en": "Journeyman",
+          "de": "Geselle"
+        },
+        "master": {
+          "en": "Master",
+          "de": "Meister"
+        }
+      },
+      "default": "journeyman",
+      "group": {
+        "en": "New tables",
+        "de": "Neue Tische"
+      },
+      "label": {
+        "en": "Bot rank",
+        "de": "Rang der Bots"
+      },
+      "help": {
+        "en": "For bots added to a table.",
+        "de": "Für Bots, die an einen Tisch kommen."
+      }
+    }
+  }
+}

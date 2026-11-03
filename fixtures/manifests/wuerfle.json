@@ -1,0 +1,91 @@
+{
+  "app": "wuerfle",
+  "version": 1,
+  "settings": {
+    "lang": {
+      "family": true,
+      "default": "de"
+    },
+    "theme": {
+      "family": true,
+      "fixed": "dark"
+    },
+    "sounds": {
+      "family": true,
+      "default": false
+    },
+    "motion": {
+      "family": true
+    },
+    "anyColumn": {
+      "type": "bool",
+      "default": false,
+      "group": {
+        "en": "Rules",
+        "de": "Regeln"
+      },
+      "label": {
+        "en": "Any column",
+        "de": "Freie Spalte"
+      },
+      "help": {
+        "en": "House rule: a score goes in any column, not only the next one.",
+        "de": "Hausregel: ein Wurf darf in jede Spalte, nicht nur in die nächste."
+      }
+    },
+    "games": {
+      "type": "int",
+      "min": 1,
+      "max": 6,
+      "step": 1,
+      "default": 1,
+      "group": {
+        "en": "New tables",
+        "de": "Neue Tische"
+      },
+      "label": {
+        "en": "Games per block",
+        "de": "Spiele pro Block"
+      },
+      "help": {
+        "en": "Columns on the block.",
+        "de": "Spalten auf dem Block."
+      }
+    },
+    "bots": {
+      "type": "enum",
+      "options": [
+        "apprentice",
+        "journeyman",
+        "master"
+      ],
+      "labels": {
+        "apprentice": {
+          "en": "Apprentice",
+          "de": "Lehrling"
+        },
+        "journeyman": {
+          "en": "Journeyman",
+          "de": "Geselle"
+        },
+        "master": {
+          "en": "Master",
+          "de": "Meister"
+        }
+      },
+      "default": "journeyman",
+      "group": {
+        "en": "New tables",
+        "de": "Neue Tische"
+      },
+      "label": {
+        "en": "Bot rank",
+        "de": "Rang der Bots"
+      },
+      "help": {
+        "en": "For bots added to a table.",
+        "de": "Für Bots, die an einen Tisch kommen."
+      }
+    }
+  }
+}

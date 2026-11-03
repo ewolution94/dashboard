@@ -1,0 +1,150 @@
+// Values, checks, revisions and revert, and the ETag the apps poll with: npm test.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { createDashboard } from '../server/dashboard.mjs';
+import { openStore } from '../server/store.mjs';
+
+const catalog = JSON.parse(readFileSync(new URL('../server/catalog.json', import.meta.url), 'utf8'));
+const fixture = (slug) => JSON.parse(readFileSync(new URL(`../fixtures/manifests/${slug}.json`, import.meta.url), 'utf8'));
+
+function fresh() {
+  const dir = mkdtempSync(path.join(tmpdir(), 'dashboard-'));
+  const store = openStore(path.join(dir, 'dashboard.db'));
+  const dashboard = createDashboard(store, { catalog });
+  for (const slug of ['yksi', 'aale-spiele', 'kritzle', 'clinch', 'landing']) assert.equal(dashboard.announce(slug, fixture(slug)).ok, true);
+  return { store, dashboard, done: () => (store.close(), rmSync(dir, { recursive: true })) };
+}
+
+test('a manifest is checked before it is kept, and must name the app it was sent for', () => {
+  const { dashboard, store, done } = fresh();
+  assert.deepEqual(dashboard.announce('yksi', { app: 'yksi', version: 'x', settings: {} }).problems, ['version must be a whole number from 1']);
+  assert.equal(dashboard.announce('stichle', fixture('yksi')).status, 400);
+  const partly = dashboard.announce('stichle', { app: 'stichle', version: 2, settings: { lang: { family: true, default: 'fr' }, theme: { family: true } } });
+  assert.equal(partly.ok, true);
+  assert.deepEqual(Object.keys(store.app('stichle').manifest.settings), ['theme']);
+  assert.equal(store.app('stichle').problems.length, 1);
+  done();
+});
+
+test('a value is checked against the manifest; a bad one, a fixed one or an unknown key is refused', () => {
+  const { dashboard, store, done } = fresh();
+  assert.equal(dashboard.set('yksi', 'target', 300).status, 422);
+  assert.equal(dashboard.set('yksi', 'target', '200').status, 422);
+  assert.equal(dashboard.set('yksi', 'nope', true).status, 404);
+  assert.equal(dashboard.set('pulse-x', 'theme', 'dark').status, 404);
+  assert.equal(dashboard.set('kritzle', 'theme', 'dark').error, 'fixed');
+  assert.equal(dashboard.set('family', 'colour', 'red').status, 404);
+  const ok = dashboard.set('yksi', 'target', 200, { by: 'me' });
+  assert.equal(ok.ok, true);
+  assert.deepEqual([ok.revision.scope, ok.revision.key, ok.revision.before, ok.revision.after, ok.revision.by], ['yksi', 'target', null, 200, 'me']);
+  assert.deepEqual(store.scope('yksi'), { target: 200 });
+  done();
+});
+
+test('a value equal to what the app gets anyway is stored as no value, and the same value twice is one revision', () => {
+  const { dashboard, store, done } = fresh();
+  dashboard.set('yksi', 'target', 200);
+  assert.equal(dashboard.set('yksi', 'target', 200).revision, null);
+  const back = dashboard.set('yksi', 'target', 500);
+  assert.equal(back.revision.after, null, '500 is built-in');
+  assert.deepEqual(store.scope('yksi'), {});
+  // Yksi's own default language is German: setting German for it changes nothing.
+  assert.equal(dashboard.set('yksi', 'lang', 'de').revision, null);
+  // Clinch follows the family's sounds… it has none; its theme is its own dark.
+  assert.equal(dashboard.set('clinch', 'theme', 'dark').revision, null);
+  assert.equal(dashboard.set('family', 'theme', 'system').revision, null, 'system is the family’s built-in');
+  dashboard.set('family', 'theme', 'dark');
+  // Aale Spiele follows the family: dark for it now changes nothing, light does.
+  assert.equal(dashboard.set('aale-spiele', 'theme', 'dark').revision, null);
+  assert.equal(dashboard.set('aale-spiele', 'theme', 'light').revision.after, 'light');
+  assert.equal(store.history().total, 4, "200, back to 500, the family’s dark, Aale Spiele’s light");
+  done();
+});
+
+test('since refuses a change made on top of one the page hasn’t seen', () => {
+  const { dashboard, done } = fresh();
+  const first = dashboard.set('yksi', 'target', 200, { since: 0 });
+  assert.equal(first.ok, true);
+  const stale = dashboard.set('yksi', 'target', 0, { since: 0 });
+  assert.deepEqual([stale.status, stale.current, stale.rev], [409, 200, first.revision.id]);
+  assert.equal(dashboard.set('yksi', 'target', 0, { since: first.revision.id }).ok, true);
+  done();
+});
+
+test('revert puts the value before back as a revision of its own, and refuses one that no longer fits', () => {
+  const { dashboard, store, done } = fresh();
+  const a = dashboard.set('yksi', 'target', 200).revision;
+  const b = dashboard.set('yksi', 'target', 0).revision;
+  const undo = dashboard.revert(b.id, { by: 'me' });
+  assert.deepEqual([undo.revision.before, undo.revision.after, undo.revision.reverts], [0, 200, b.id]);
+  assert.equal(store.value('yksi', 'target').value, 200);
+  assert.equal(dashboard.revert(b.id).revision, null, 'already back');
+  assert.equal(dashboard.revert(a.id).revision.after, null, 'back to built-in');
+  assert.deepEqual(store.scope('yksi'), {});
+  // The manifest drops 200: reverting to it is refused.
+  dashboard.set('yksi', 'target', 200);
+  const c = dashboard.set('yksi', 'target', 0).revision;
+  const narrower = fixture('yksi');
+  narrower.settings.target.options = [0, 500];
+  dashboard.announce('yksi', narrower);
+  assert.equal(dashboard.revert(c.id).error, 'no-longer-fits');
+  assert.equal(dashboard.revert(9999).status, 404);
+  done();
+});
+
+test('a key the manifest dropped can still be cleared', () => {
+  const { dashboard, store, done } = fresh();
+  dashboard.set('yksi', 'stack', true);
+  const without = fixture('yksi');
+  delete without.settings.stack;
+  dashboard.announce('yksi', without);
+  assert.equal(dashboard.set('yksi', 'stack', false).status, 404);
+  assert.equal(dashboard.set('yksi', 'stack', null).ok, true);
+  assert.deepEqual(store.scope('yksi'), {});
+  done();
+});
+
+test('the ETag moves with the family’s and the app’s own changes only, and answers 304 until then', () => {
+  const { dashboard, done } = fresh();
+  const first = dashboard.config('yksi');
+  assert.deepEqual([first.status, first.body], [200, { family: {}, app: {} }]);
+  assert.equal(dashboard.config('yksi', first.etag).status, 304);
+  dashboard.set('aale-spiele', 'theme', 'dark');
+  assert.equal(dashboard.config('yksi', first.etag).status, 304, 'another app’s change');
+  dashboard.set('yksi', 'stack', true);
+  const second = dashboard.config('yksi', first.etag);
+  assert.deepEqual([second.status, second.body.app], [200, { stack: true }]);
+  dashboard.set('family', 'motion', 'less');
+  const third = dashboard.config('yksi', second.etag);
+  assert.deepEqual([third.status, third.body.family], [200, { motion: 'less' }]);
+  assert.notEqual(third.etag, second.etag);
+  assert.ok(dashboard.state().apps.find((a) => a.slug === 'yksi').seen.at);
+  done();
+});
+
+test('the landing gets its values resolved here, and an unknown app an empty object', () => {
+  const { dashboard, done } = fresh();
+  assert.deepEqual(dashboard.resolved('landing').body.selected, ['planum', 'stichle', 'harbor']);
+  assert.equal(dashboard.set('landing', 'selected', ['linea', 'stichle']).status, 422, 'a pick is exactly three');
+  dashboard.set('landing', 'selected', ['linea', 'stichle', 'harbor']);
+  assert.deepEqual(dashboard.resolved('landing').body.selected, ['linea', 'stichle', 'harbor']);
+  assert.equal(dashboard.resolved('nobody'), null);
+  done();
+});
+
+test('state lists every app in the catalogue, announced or not, and the history pages back', () => {
+  const { dashboard, done } = fresh();
+  for (const target of [0, 200, 500, 0, 200]) dashboard.set('yksi', 'target', target);
+  const state = dashboard.state();
+  assert.equal(state.apps.length, catalog.apps.length);
+  assert.equal(state.apps.find((a) => a.slug === 'folio').manifest, undefined);
+  assert.equal(state.values.yksi.target, 200);
+  assert.equal(state.revs.yksi.target, state.rev);
+  const page = dashboard.history({ scope: 'yksi', limit: 2 });
+  assert.deepEqual([page.items.length, page.total], [2, 5]);
+  assert.equal(dashboard.history({ scope: 'yksi', before: page.items[1].id }).items.length, 3);
+  done();
+});

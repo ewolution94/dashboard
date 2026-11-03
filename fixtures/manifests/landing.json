@@ -1,0 +1,352 @@
+{
+  "app": "landing",
+  "version": 1,
+  "settings": {
+    "lang": {
+      "family": true
+    },
+    "theme": {
+      "family": true
+    },
+    "motion": {
+      "family": true
+    },
+    "selected": {
+      "type": "pick",
+      "group": {
+        "en": "Pins",
+        "de": "Angepinnt"
+      },
+      "label": {
+        "en": "Selected",
+        "de": "Ausgewählt"
+      },
+      "help": {
+        "en": "The three that open the index at ewolution.cloud.",
+        "de": "Die drei, mit denen das Verzeichnis auf ewolution.cloud beginnt."
+      },
+      "n": 3,
+      "from": [
+        "order.web",
+        "order.meet",
+        "order.machine"
+      ],
+      "ids": [
+        {
+          "id": "planum",
+          "label": "Planum",
+          "hint": "planum.ewolution.cloud"
+        },
+        {
+          "id": "clinch",
+          "label": "Clinch",
+          "hint": "clinch.ewolution.cloud"
+        },
+        {
+          "id": "axioma",
+          "label": "Axioma",
+          "hint": "axioma.ewolution.cloud"
+        },
+        {
+          "id": "fermata",
+          "label": "Fermata",
+          "hint": "fermata.ewolution.cloud"
+        },
+        {
+          "id": "pulse",
+          "label": "Pulse",
+          "hint": "pulse.ewolution.cloud"
+        },
+        {
+          "id": "cantina",
+          "label": "Cantina",
+          "hint": "cantina.ewolution.cloud"
+        },
+        {
+          "id": "atrium",
+          "label": "Atrium",
+          "hint": "apps.ewolution.cloud"
+        },
+        {
+          "id": "prospekt",
+          "label": "Prospekt",
+          "hint": "prospekt.ewolution.cloud"
+        },
+        {
+          "id": "tcgsl",
+          "label": "TCGSL",
+          "hint": "tcgsl.ewolution.cloud"
+        },
+        {
+          "id": "pokeproxy",
+          "label": "PokeProxy",
+          "hint": "pokeproxy.ewolution.cloud"
+        },
+        {
+          "id": "pitcher",
+          "label": "Pitcher",
+          "hint": "pitcher.ewolution.cloud"
+        },
+        {
+          "id": "fundus",
+          "label": "Fundus",
+          "hint": "fundus.ewolution.cloud"
+        },
+        {
+          "id": "linea",
+          "label": "Linea",
+          "hint": "linea.ewolution.cloud"
+        },
+        {
+          "id": "aale-spiele",
+          "label": "Aale Spiele",
+          "hint": "aale-spiele.ewolution.cloud"
+        },
+        {
+          "id": "schaetzle",
+          "label": "Schätzle",
+          "hint": "schaetzle.ewolution.cloud"
+        },
+        {
+          "id": "vollmond",
+          "label": "Vollmond",
+          "hint": "vollmond.ewolution.cloud"
+        },
+        {
+          "id": "kritzle",
+          "label": "Kritzle",
+          "hint": "kritzle.ewolution.cloud"
+        },
+        {
+          "id": "cdnms",
+          "label": "CDNMS",
+          "hint": "cdnms.ewolution.cloud"
+        },
+        {
+          "id": "stichle",
+          "label": "Stichle",
+          "hint": "stichle.ewolution.cloud"
+        },
+        {
+          "id": "stammtisch",
+          "label": "Stammtisch",
+          "hint": "stammtisch.ewolution.cloud"
+        },
+        {
+          "id": "wuerfle",
+          "label": "Würfle",
+          "hint": "wuerfle.ewolution.cloud"
+        },
+        {
+          "id": "yksi",
+          "label": "Yksi",
+          "hint": "yksi.ewolution.cloud"
+        },
+        {
+          "id": "skibbo",
+          "label": "Skibbo",
+          "hint": "skibbo.ewolution.cloud"
+        },
+        {
+          "id": "randomiser",
+          "label": "Randomiser",
+          "hint": "randomiser.ewolution.cloud"
+        },
+        {
+          "id": "curveextreme",
+          "label": "CurveExtreme",
+          "hint": "curveextreme.ewolution.cloud"
+        },
+        {
+          "id": "harbor",
+          "label": "Harbor",
+          "hint": "localhost"
+        },
+        {
+          "id": "mulpur",
+          "label": "Mulpur",
+          "hint": "macOS · menu bar"
+        }
+      ],
+      "default": [
+        "planum",
+        "stichle",
+        "harbor"
+      ]
+    },
+    "order.web": {
+      "type": "order",
+      "group": {
+        "en": "Pins",
+        "de": "Angepinnt"
+      },
+      "label": {
+        "en": "On the web",
+        "de": "Im Web"
+      },
+      "ids": [
+        {
+          "id": "planum",
+          "label": "Planum",
+          "hint": "planum.ewolution.cloud"
+        },
+        {
+          "id": "clinch",
+          "label": "Clinch",
+          "hint": "clinch.ewolution.cloud"
+        },
+        {
+          "id": "axioma",
+          "label": "Axioma",
+          "hint": "axioma.ewolution.cloud"
+        },
+        {
+          "id": "fermata",
+          "label": "Fermata",
+          "hint": "fermata.ewolution.cloud"
+        },
+        {
+          "id": "pulse",
+          "label": "Pulse",
+          "hint": "pulse.ewolution.cloud"
+        },
+        {
+          "id": "cantina",
+          "label": "Cantina",
+          "hint": "cantina.ewolution.cloud"
+        },
+        {
+          "id": "atrium",
+          "label": "Atrium",
+          "hint": "apps.ewolution.cloud"
+        },
+        {
+          "id": "prospekt",
+          "label": "Prospekt",
+          "hint": "prospekt.ewolution.cloud"
+        },
+        {
+          "id": "tcgsl",
+          "label": "TCGSL",
+          "hint": "tcgsl.ewolution.cloud"
+        },
+        {
+          "id": "pokeproxy",
+          "label": "PokeProxy",
+          "hint": "pokeproxy.ewolution.cloud"
+        },
+        {
+          "id": "pitcher",
+          "label": "Pitcher",
+          "hint": "pitcher.ewolution.cloud"
+        },
+        {
+          "id": "fundus",
+          "label": "Fundus",
+          "hint": "fundus.ewolution.cloud"
+        },
+        {
+          "id": "linea",
+          "label": "Linea",
+          "hint": "linea.ewolution.cloud"
+        }
+      ]
+    },
+    "order.meet": {
+      "type": "order",
+      "group": {
+        "en": "Pins",
+        "de": "Angepinnt"
+      },
+      "label": {
+        "en": "For the afternoon meeting",
+        "de": "Für die Nachmittagsrunde"
+      },
+      "ids": [
+        {
+          "id": "aale-spiele",
+          "label": "Aale Spiele",
+          "hint": "aale-spiele.ewolution.cloud"
+        },
+        {
+          "id": "schaetzle",
+          "label": "Schätzle",
+          "hint": "schaetzle.ewolution.cloud"
+        },
+        {
+          "id": "vollmond",
+          "label": "Vollmond",
+          "hint": "vollmond.ewolution.cloud"
+        },
+        {
+          "id": "kritzle",
+          "label": "Kritzle",
+          "hint": "kritzle.ewolution.cloud"
+        },
+        {
+          "id": "cdnms",
+          "label": "CDNMS",
+          "hint": "cdnms.ewolution.cloud"
+        },
+        {
+          "id": "stichle",
+          "label": "Stichle",
+          "hint": "stichle.ewolution.cloud"
+        },
+        {
+          "id": "stammtisch",
+          "label": "Stammtisch",
+          "hint": "stammtisch.ewolution.cloud"
+        },
+        {
+          "id": "wuerfle",
+          "label": "Würfle",
+          "hint": "wuerfle.ewolution.cloud"
+        },
+        {
+          "id": "yksi",
+          "label": "Yksi",
+          "hint": "yksi.ewolution.cloud"
+        },
+        {
+          "id": "skibbo",
+          "label": "Skibbo",
+          "hint": "skibbo.ewolution.cloud"
+        },
+        {
+          "id": "randomiser",
+          "label": "Randomiser",
+          "hint": "randomiser.ewolution.cloud"
+        },
+        {
+          "id": "curveextreme",
+          "label": "CurveExtreme",
+          "hint": "curveextreme.ewolution.cloud"
+        }
+      ]
+    },
+    "order.machine": {
+      "type": "order",
+      "group": {
+        "en": "Pins",
+        "de": "Angepinnt"
+      },
+      "label": {
+        "en": "On the machine",
+        "de": "Auf dem Rechner"
+      },
+      "ids": [
+        {
+          "id": "harbor",
+          "label": "Harbor",
+          "hint": "localhost"
+        },
+        {
+          "id": "mulpur",
+          "label": "Mulpur",
+          "hint": "macOS · menu bar"
+        }
+      ]
+    }
+  }
+}

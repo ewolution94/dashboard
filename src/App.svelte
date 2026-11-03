@@ -1,0 +1,71 @@
+<!--
+  Dashboard's shell: the sidebar on a desktop, the top bar with tabs on a phone, and the page the
+  address names. Everything comes from one /api/state answer (lib/data.svelte.ts).
+-->
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { data } from './lib/data.svelte.ts';
+  import { router } from './lib/router.svelte.ts';
+  import { appBy, pagesOf } from './lib/describe.ts';
+  import { t } from './lib/i18n/index.svelte.ts';
+  import Sidebar from './components/Sidebar.svelte';
+  import TopBar from './components/TopBar.svelte';
+  import Settings from './components/Settings.svelte';
+  import Overview from './components/Overview.svelte';
+  import Family from './components/Family.svelte';
+  import AppPage from './components/AppPage.svelte';
+  import LayoutPage from './components/LayoutPage.svelte';
+  import History from './components/History.svelte';
+
+  onMount(() => void data.load());
+
+  const route = $derived(router.route);
+  const app = $derived(route.name === 'app' || route.name === 'page' ? appBy(data.state, route.slug) : undefined);
+  const page = $derived(route.name === 'page' && app ? pagesOf(app.manifest).find((p) => p.id === route.page) : undefined);
+
+  $effect(() => {
+    const name = route.name === 'family' ? t('nav.family') : route.name === 'history' ? t('nav.history') : app?.name;
+    document.title = name ? `${name} · Dashboard` : 'Dashboard';
+  });
+</script>
+
+<div class="shell">
+  <Sidebar />
+  <TopBar />
+  <main class="main">
+    <div class="pg">
+      {#if !data.state}
+        {#if data.failed}
+          <ewo-empty heading={t('load.failed')} tone="bad">
+            {t('load.failedHint')}
+            <ewo-button slot="actions" onclick={() => data.load()}>{t('load.retry')}</ewo-button>
+          </ewo-empty>
+        {:else}
+          <p class="sub" aria-live="polite">{t('load.loading')}</p>
+        {/if}
+      {:else if route.name === 'overview'}
+        <Overview />
+      {:else if route.name === 'family'}
+        <Family />
+      {:else if route.name === 'history'}
+        <History />
+      {:else if route.name === 'app' && app}
+        <AppPage {app} />
+      {:else if route.name === 'page' && app && page}
+        <LayoutPage {app} {page} />
+      {:else}
+        <ewo-empty heading={t('missing.heading')}>
+          {t('missing.body')}
+          <ewo-button slot="actions" href="/" onclick={router.to('/')}>{t('nav.overview')}</ewo-button>
+        </ewo-empty>
+      {/if}
+    </div>
+  </main>
+</div>
+<Settings />
+
+<style>
+  .main {
+    min-width: 0;
+  }
+</style>

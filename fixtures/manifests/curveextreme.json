@@ -1,0 +1,19 @@
+{
+  "app": "curveextreme",
+  "version": 1,
+  "settings": {
+    "lang": {
+      "family": true
+    },
+    "theme": {
+      "family": true
+    },
+    "sounds": {
+      "family": true,
+      "default": false
+    },
+    "motion": {
+      "family": true
+    }
+  }
+}

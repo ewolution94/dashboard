@@ -1,0 +1,83 @@
+{
+  "app": "stammtisch",
+  "version": 1,
+  "settings": {
+    "lang": {
+      "family": true,
+      "default": "de"
+    },
+    "theme": {
+      "family": true
+    },
+    "sounds": {
+      "family": true,
+      "default": false
+    },
+    "motion": {
+      "family": true
+    },
+    "game": {
+      "type": "enum",
+      "options": [
+        "maumau",
+        "doppelkopf",
+        "skat",
+        "durak"
+      ],
+      "labels": {
+        "maumau": "Mau-Mau",
+        "doppelkopf": "Doppelkopf",
+        "skat": "Skat",
+        "durak": "Durak"
+      },
+      "default": "doppelkopf",
+      "group": {
+        "en": "New tables",
+        "de": "Neue Tische"
+      },
+      "label": {
+        "en": "Game",
+        "de": "Spiel"
+      },
+      "help": {
+        "en": "What a new table deals.",
+        "de": "Was ein neuer Tisch gibt."
+      }
+    },
+    "bots": {
+      "type": "enum",
+      "options": [
+        "apprentice",
+        "journeyman",
+        "master"
+      ],
+      "labels": {
+        "apprentice": {
+          "en": "Apprentice",
+          "de": "Lehrling"
+        },
+        "journeyman": {
+          "en": "Journeyman",
+          "de": "Geselle"
+        },
+        "master": {
+          "en": "Master",
+          "de": "Meister"
+        }
+      },
+      "default": "journeyman",
+      "group": {
+        "en": "New tables",
+        "de": "Neue Tische"
+      },
+      "label": {
+        "en": "Bot rank",
+        "de": "Rang der Bots"
+      },
+      "help": {
+        "en": "For bots added to a table.",
+        "de": "Für Bots, die an einen Tisch kommen."
+      }
+    }
+  }
+}

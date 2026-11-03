@@ -1,0 +1,212 @@
+{
+  "landing": {
+    "status": "up",
+    "deploy": {
+      "at": "2026-11-03",
+      "note": "Linea joins the projects: timelines you plan together, lanes, bars and milestones shared with a link, with a write-up on how it works."
+    }
+  },
+  "clinch": {
+    "status": "up",
+    "deploy": {
+      "at": "2026-10-19",
+      "note": "The game sheet's grip is easy to see in the light theme."
+    }
+  },
+  "planum": {
+    "status": "up",
+    "deploy": {
+      "at": "2026-11-02",
+      "note": ""
+    }
+  },
+  "axioma": {
+    "status": "up",
+    "deploy": {
+      "at": "2026-10-29",
+      "note": "The selection checkboxes in the grid line up with the rest of the row."
+    }
+  },
+  "fermata": {
+    "status": "up",
+    "deploy": {
+      "at": "2026-10-31",
+      "note": "The start screen now says in a sentence what Fermata does."
+    }
+  },
+  "cantina": {
+    "status": "up",
+    "deploy": {
+      "at": "2026-10-20",
+      "note": ""
+    }
+  },
+  "pulse": {
+    "status": "up",
+    "deploy": {
+      "at": "2026-10-19",
+      "note": "The grip at the top of sheets is easy to see in the light theme. On a desktop, sheets rise into place instead of growing."
+    }
+  },
+  "atrium": {
+    "status": "up",
+    "deploy": {
+      "at": "2026-11-03",
+      "note": "Linea's tile links to its write-up, on how the plan is drawn, shared and kept live."
+    }
+  },
+  "tcgsl": {
+    "status": "up",
+    "deploy": {
+      "at": "2026-10-19",
+      "note": "The grip at the top of sheets is easy to see in the light theme. On a desktop, sheets rise into place instead of growing."
+    }
+  },
+  "pokeproxy": {
+    "status": "up",
+    "deploy": {
+      "at": "2026-10-27",
+      "note": "The plain http address now opens the secure page and brings its sheet along."
+    }
+  },
+  "pitcher": {
+    "status": "up",
+    "deploy": {
+      "at": "2026-10-31",
+      "note": "The start screen says in a sentence what Pitcher does, in place of the moving preview."
+    }
+  },
+  "fundus": {
+    "status": "up",
+    "deploy": {
+      "at": "2026-11-03",
+      "note": "The home can show every tool as a wall of drawers whose icons do their job when you point at them. Each tool's page shows a drawn figure of the tool beside its name."
+    }
+  },
+  "linea": {
+    "status": "up",
+    "deploy": {
+      "at": "2026-11-02",
+      "note": ""
+    }
+  },
+  "aale-spiele": {
+    "status": "up",
+    "deploy": {
+      "at": "2026-10-23",
+      "note": "CurveExtreme, our own CurveCrash, joins the games beside the original."
+    }
+  },
+  "schaetzle": {
+    "status": "up",
+    "deploy": {
+      "at": "2026-10-27",
+      "note": "Your name, and your figure from the other games, are already on your price tag."
+    }
+  },
+  "vollmond": {
+    "status": "up",
+    "deploy": {
+      "at": "2026-10-27",
+      "note": "Your name from the other games is filled in, and new arms start from your figure there."
+    }
+  },
+  "kritzle": {
+    "status": "up",
+    "deploy": {
+      "at": "2026-10-27",
+      "note": "Your name from the other games is already filled in."
+    }
+  },
+  "cdnms": {
+    "status": "up",
+    "deploy": {
+      "at": "2026-10-27",
+      "note": "Your name from the other games is already filled in."
+    }
+  },
+  "stichle": {
+    "status": "up",
+    "deploy": {
+      "at": "2026-10-27",
+      "note": "Your avatar and name follow you from one game to the next."
+    }
+  },
+  "stammtisch": {
+    "status": "up",
+    "deploy": {
+      "at": "2026-10-27",
+      "note": "Your avatar and name follow you from one game to the next."
+    }
+  },
+  "wuerfle": {
+    "status": "up",
+    "deploy": {
+      "at": "2026-10-27",
+      "note": "Your avatar and name follow you from one game to the next."
+    }
+  },
+  "yksi": {
+    "status": "up",
+    "deploy": {
+      "at": "2026-10-27",
+      "note": "Your avatar and name follow you from one game to the next."
+    }
+  },
+  "skibbo": {
+    "status": "up",
+    "deploy": {
+      "at": "2026-10-27",
+      "note": "Your avatar and name follow you from one game to the next."
+    }
+  },
+  "randomiser": {
+    "status": "up",
+    "deploy": {
+      "at": "2026-10-27",
+      "note": "Every name has exactly the same chance in each draw. The drawer lists the last twelve draws."
+    }
+  },
+  "curveextreme": {
+    "status": "up",
+    "deploy": {
+      "at": "2026-10-27",
+      "note": "The powerups are new signs: a circle hits you, a diamond your opponents, a hexagon everyone."
+    }
+  },
+  "verso": {
+    "status": "up",
+    "deploy": {
+      "at": "2026-10-19",
+      "note": "The grip at the top of sheets is easy to see in the light theme. On a desktop, sheets rise into place instead of growing."
+    }
+  },
+  "encore": {
+    "status": "up",
+    "deploy": {
+      "at": "2026-10-29",
+      "note": "The paste box offers a bookmarklet that copies a 1001Tracklists tracklist ready to paste."
+    }
+  },
+  "census": {
+    "status": "up",
+    "deploy": {
+      "at": "2026-10-21",
+      "note": "Randomiser's visits are counted."
+    }
+  },
+  "prospekt": {
+    "status": "up",
+    "deploy": {
+      "at": "2026-10-22",
+      "note": "The offers no longer slide sideways on the iPhone."
+    }
+  },
+  "folio": {
+    "status": "up",
+    "deploy": {
+      "at": "2026-10-22",
+      "note": "A new Slider component drags smoothly and glides onto each step."
+    }
+  }
+}

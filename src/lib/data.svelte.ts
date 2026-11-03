@@ -1,0 +1,144 @@
+// Dashboard's state in the page, and every change on its way to the server.
+//
+// A control answers the tap, never the server's echo (learnings/ui-preferences.md): a change shows at
+// once as pending, goes out one request per setting at a time (a second change while the first is on
+// its way waits and goes next, only the latest kept), and the server's state takes over when it
+// answers. A refusal puts the server's value back and says why.
+
+import { toast } from '../../vendor/ewo/elements/toaster.js';
+import type { Json } from '../../vendor/ewo/elements/config-core.js';
+import { ApiError, getState, putValue, revert as postRevert, type Revision, type State } from './api.ts';
+import { t } from './i18n/index.svelte.ts';
+
+const id = (scope: string, key: string) => `${scope}\u0000${key}`;
+const REFRESH = 30_000;
+
+class Data {
+  state = $state.raw<State | null>(null);
+  failed = $state(false);
+  /** Changes not yet confirmed: what the controls show meanwhile. null: back to built-in. */
+  pending = $state<Record<string, Json | null>>({});
+  /** The newest revision this page knows of: lists of revisions reload when it moves. */
+  rev = $derived(this.state?.rev ?? 0);
+  #queued = new Map<string, Json | null>();
+  #sending = new Set<string>();
+  #loading: Promise<void> | null = null;
+
+  constructor() {
+    if (typeof document === 'undefined') return;
+    document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && this.refresh());
+    setInterval(() => document.visibilityState === 'visible' && this.refresh(), REFRESH);
+  }
+
+  load(): Promise<void> {
+    this.#loading ??= getState()
+      .then((state) => {
+        this.state = state;
+        this.failed = false;
+      })
+      .catch(() => {
+        this.failed = true;
+      })
+      .finally(() => {
+        this.#loading = null;
+      });
+    return this.#loading;
+  }
+
+  /** A quiet reload, skipped while a change is on its way (it would show the old value for a moment). */
+  refresh() {
+    if (!this.#sending.size) void this.load();
+  }
+
+  /** The value set here for a setting, pending change included; undefined when nothing is set. */
+  value(scope: string, key: string): Json | undefined {
+    const k = id(scope, key);
+    if (k in this.pending) return this.pending[k] ?? undefined;
+    return this.state?.values[scope]?.[key];
+  }
+
+  /** Every value set here for a scope, pending changes included. */
+  values(scope: string): Record<string, Json> {
+    const out = { ...(this.state?.values[scope] ?? {}) };
+    for (const [k, v] of Object.entries(this.pending)) {
+      const [s, key] = k.split('\u0000');
+      if (s !== scope) continue;
+      if (v === null) delete out[key];
+      else out[key] = v;
+    }
+    return out;
+  }
+
+  isPending = (scope: string, key: string) => id(scope, key) in this.pending;
+
+  /** Change a setting (null: back to built-in). Shows at once, saves in the background. */
+  set(scope: string, key: string, value: Json | null) {
+    const k = id(scope, key);
+    this.pending[k] = value;
+    this.#queued.set(k, value);
+    void this.#send(scope, key);
+  }
+
+  async #send(scope: string, key: string) {
+    const k = id(scope, key);
+    if (this.#sending.has(k)) return;
+    this.#sending.add(k);
+    try {
+      while (this.#queued.has(k)) {
+        const value = this.#queued.get(k)!;
+        this.#queued.delete(k);
+        const since = this.state?.revs[scope]?.[key] ?? 0;
+        try {
+          const { revision } = await putValue(scope, key, value, since);
+          if (revision) this.#apply(revision);
+        } catch (error) {
+          this.#queued.delete(k);
+          this.#refused(error);
+          await this.load();
+        }
+      }
+    } finally {
+      this.#sending.delete(k);
+      if (!this.#queued.has(k)) delete this.pending[k];
+    }
+  }
+
+  async revert(revision: Revision) {
+    try {
+      const { revision: made } = await postRevert(revision.id);
+      if (made) this.#apply(made);
+      else toast(t('toast.alreadyBack'));
+    } catch (error) {
+      this.#refused(error);
+      await this.load();
+    }
+  }
+
+  #refused(error: unknown) {
+    const code = error instanceof ApiError ? error.code : 'offline';
+    const known: Record<string, Parameters<typeof t>[0]> = {
+      changed: 'toast.changed',
+      invalid: 'toast.invalid',
+      fixed: 'toast.fixed',
+      'unknown-key': 'toast.unknownKey',
+      'unknown-app': 'toast.unknownKey',
+      'no-longer-fits': 'toast.noLongerFits',
+      offline: 'toast.offline',
+    };
+    toast(t(known[code] ?? 'toast.failed'), { tone: 'bad' });
+  }
+
+  /** A revision the server made: its value into the state, without a round trip. */
+  #apply(revision: Revision) {
+    const state = this.state;
+    if (!state) return;
+    const values = { ...state.values, [revision.scope]: { ...(state.values[revision.scope] ?? {}) } };
+    const revs = { ...state.revs, [revision.scope]: { ...(state.revs[revision.scope] ?? {}) } };
+    if (revision.after === null) delete values[revision.scope][revision.key];
+    else values[revision.scope][revision.key] = revision.after;
+    revs[revision.scope][revision.key] = revision.id;
+    this.state = { ...state, values, revs, rev: Math.max(state.rev, revision.id) };
+  }
+}
+
+export const data = new Data();

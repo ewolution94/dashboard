@@ -1,0 +1,75 @@
+// The page's side of server/api.mjs. Same-origin fetches carry Sec-Fetch-Site, which the server
+// requires for every change.
+
+import type { Json, Manifest, Text } from '../../vendor/ewo/elements/config-core.js';
+
+export interface AppInfo {
+  slug: string;
+  name: string;
+  host: string;
+  group: string;
+  repo?: string;
+  manifest?: Manifest;
+  problems?: string[];
+  announcedAt?: string;
+  /** When the app last asked for its values (since Dashboard started). */
+  seen: { at: string; etag: string } | null;
+}
+
+export interface Ops {
+  status?: 'up' | 'down' | 'unknown';
+  deploy?: { at: string; note: string };
+}
+
+export interface State {
+  /** `short` names a group where room is tight (the overview's filter). */
+  groups: { id: string; label: Text; short?: Text }[];
+  apps: AppInfo[];
+  values: Record<string, Record<string, Json>>;
+  revs: Record<string, Record<string, number>>;
+  rev: number;
+  ops: Record<string, Ops>;
+}
+
+export interface Revision {
+  id: number;
+  at: string;
+  scope: string;
+  key: string;
+  before: Json | null;
+  after: Json | null;
+  reverts: number | null;
+  by: string | null;
+}
+
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    readonly body: Record<string, unknown> = {},
+  ) {
+    super(code);
+  }
+}
+
+async function call<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(path, { ...init, headers: { accept: 'application/json', ...(init?.body ? { 'content-type': 'application/json' } : {}) } });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(res.status, typeof body.error === 'string' ? body.error : `http-${res.status}`, body);
+  return body as T;
+}
+
+export const getState = () => call<State>('/api/state');
+
+export function getHistory({ scope, before, limit }: { scope?: string; before?: number; limit?: number } = {}) {
+  const q = new URLSearchParams();
+  if (scope) q.set('scope', scope);
+  if (before) q.set('before', String(before));
+  if (limit) q.set('limit', String(limit));
+  return call<{ items: Revision[]; total: number }>(`/api/history${q.size ? `?${q}` : ''}`);
+}
+
+export const putValue = (scope: string, key: string, value: Json | null, since: number) =>
+  call<{ ok: true; revision: Revision | null }>(`/api/values/${encodeURIComponent(scope)}/${encodeURIComponent(key)}`, { method: 'PUT', body: JSON.stringify({ value, since }) });
+
+export const revert = (id: number) => call<{ ok: true; revision: Revision | null }>(`/api/revert/${id}`, { method: 'POST', body: '{}' });
