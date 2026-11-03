@@ -1,0 +1,9 @@
+node_modules
+dist
+.dev
+data
+.git
+.github
+tests
+fixtures
+*.log

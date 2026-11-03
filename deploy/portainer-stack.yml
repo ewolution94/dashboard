@@ -1,0 +1,52 @@
+# The Dashboard stack Portainer runs on the NAS.
+#
+# This is deliberately NOT the repo's docker-compose.yml. That one carries `build: .`,
+# which would make Portainer compile the app on the NAS instead of pulling the image
+# CI already published. Paste this into Portainer's stack editor (or point a
+# Git-backed stack at this file), never that one.
+#
+# Auto-updates come from the shared Watchtower stack (development/.claude/skills/portainer/watchtower/),
+# which only touches containers carrying the label below. With it, a push to `release`
+# is the entire deploy.
+
+services:
+  dashboard:
+    image: ghcr.io/ewolution94/dashboard:latest
+    container_name: dashboard
+    restart: unless-stopped
+    healthcheck:
+      # Every ~14 minutes, each container on its own interval so they never line up (plans/nas-load.md).
+      interval: 838s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    ports:
+      # The page's port, from the registry (development/.claude/skills/portainer/ports.json). The apps'
+      # port (INTERNAL_PORT, 8081) is never published: the apps reach it as dashboard:8081.
+      - "7600:7600"
+    environment:
+      - PORT=7600
+      - TZ=Europe/Berlin
+      # Cloudflare Access, checked by the server too: without both it refuses every page request.
+      # The AUD tag is a stack variable in Portainer (`cloudflare.mjs app dashboard` prints it).
+      - DASHBOARD_ACCESS_TEAM=ewolution.cloudflareaccess.com
+      - DASHBOARD_ACCESS_AUD=${DASHBOARD_ACCESS_AUD:-}
+    volumes:
+      # Every app's manifest, the values set here and their history (one SQLite file), and the
+      # nightly snapshots. Keep it.
+      - dashboard-data:/data
+    networks:
+      # The shared network the apps announce themselves on. It must exist before this stack is
+      # created (Portainer → Networks → `ewolution`).
+      - ewolution
+    labels:
+      # The opt-in the shared Watchtower looks for (it runs with
+      # WATCHTOWER_LABEL_ENABLE=true, so unlabelled containers are never touched).
+      - "com.centurylinklabs.watchtower.enable=true"
+
+volumes:
+  dashboard-data:
+
+networks:
+  ewolution:
+    external: true

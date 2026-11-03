@@ -17,7 +17,8 @@
   import LayoutPage from './components/LayoutPage.svelte';
   import History from './components/History.svelte';
 
-  onMount(() => void data.load());
+  // The first screen is in (or the error): the splash can lift (public/boot.js).
+  onMount(() => void data.load().then(() => requestAnimationFrame(() => dispatchEvent(new Event('splash:ready')))));
 
   const route = $derived(router.route);
   const app = $derived(route.name === 'app' || route.name === 'page' ? appBy(data.state, route.slug) : undefined);

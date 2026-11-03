@@ -1,8 +1,8 @@
 # Dashboard
 
 The owner's control center for every app: their settings, their layout and the family's defaults,
-changed in one place instead of in code. Planned for dashboard.ewolution.cloud, behind Cloudflare
-Access; built locally so far (`plans/dashboard.md` in the workspace has the phases).
+changed in one place instead of in code. At dashboard.ewolution.cloud, behind Cloudflare Access
+(`plans/dashboard.md` in the workspace has the phases; until Phase 4 no app announces itself yet).
 
 - **Every app's settings, from its own manifest.** An app says what it takes in `ewo.config.json`;
   Dashboard draws the control each type asks for (a switch, a choice, a number, a line of text, a
@@ -74,6 +74,34 @@ npm run build && DASHBOARD_OPEN=1 DASHBOARD_DATA=.dev/prod npm start   # the pro
 
 Folio's elements and helpers are vendored: in Folio, `npm run vendor -- dashboard`.
 
-## Deploy
+## Deploy (NAS)
 
-Not yet: Phase 3 (`/new-app dashboard`) gives it its port, stack, route and Access application.
+A push to `release` is the whole deploy: `.github/workflows/docker-publish.yml` runs CI (typecheck,
+tests, build, a smoke test of the production server), then publishes
+`ghcr.io/ewolution94/dashboard:latest` (amd64 and arm64), and the shared Watchtower recreates the
+container within a few minutes. `main` stays at the first commit.
+
+The NAS runs `deploy/portainer-stack.yml` (never `docker-compose.yml`, which builds from source and
+runs open):
+- the page's port from the registry (`development/.claude/skills/portainer/ports.json`), reached
+  only through dashboard.ewolution.cloud behind Cloudflare Access; the LAN port answers 403;
+- the apps' port (8081) never published: the apps reach it over the `ewolution` network as
+  `http://dashboard:8081`;
+- `DASHBOARD_ACCESS_TEAM` in the stack file, `DASHBOARD_ACCESS_AUD` as a stack variable in Portainer
+  (`cloudflare.mjs app dashboard` prints it);
+- the `dashboard-data` volume at `/data`: the database and the nightly snapshots. Keep it.
+
+Access lets the home-screen files through without a login ("Dashboard icons": `/icons/*`,
+`/icon.svg`, `/manifest.webmanifest`, `/splash/*`); the server serves those before its own check
+(`server/guard.mjs`). Not counted by Census and not on the landing: an owner tool.
+
+## Project layout
+
+```
+server/      the production server (no dependencies): rules, store, both APIs, the Access check
+src/         the page (Svelte 5): components/, lib/ (state, router, i18n, describe)
+public/      boot.js (theme and splash before first paint), sw.js, the manifest, icons, splash
+fixtures/    28 example manifests and an ops file, for npm run mock and the tests
+vendor/ewo/  Folio's elements, tokens and config helpers (npm run vendor -- dashboard in Folio)
+deploy/      the Portainer stack
+```

@@ -1,0 +1,101 @@
+name: CI
+
+# Runs on pull requests, and is the gate docker-publish.yml calls before it publishes
+# anything, so the checks guarding a PR and the checks guarding a deploy can't drift apart.
+on:
+  pull_request:
+  workflow_call:
+  workflow_dispatch:
+
+jobs:
+  verify:
+    name: Typecheck, test, build
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          # Matches the Dockerfile.
+          node-version: 24
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run check
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      # The two plain scripts the build copies as they are, which no other step parses.
+      - name: Parse the worker and the pre-paint script
+        run: node --check dist/sw.js && node --check dist/boot.js
+
+      # The built page served by the real production server: first closed (no Access set up, so
+      # nothing but /healthz and the home-screen files), then open as it runs locally, with an app
+      # announcing itself on the apps' port and a change from the page's API reaching it.
+      - name: Smoke test the production server
+        run: |
+          base=http://127.0.0.1:7599
+          apps=http://127.0.0.1:7598
+          export DASHBOARD_DATA=$(mktemp -d) PORT=7599 INTERNAL_PORT=7598
+          node server/server.mjs &
+          server=$!
+          for _ in $(seq 1 20); do curl -sf $base/healthz && break; sleep 0.5; done
+          test "$(curl -s -o /dev/null -w '%{http_code}' $base/)" = 503
+          test "$(curl -s -o /dev/null -w '%{http_code}' $base/api/state)" = 503
+          curl -sf $base/manifest.webmanifest | grep -q '"name": "Dashboard"'
+          curl -sf -o /dev/null $base/icons/apple-touch-icon.png
+          curl -sf -o /dev/null $base/icon.svg
+          curl -sf $apps/healthz | grep -q ok
+          kill $server
+          wait $server || true
+
+          DASHBOARD_OPEN=1 node server/server.mjs &
+          server=$!
+          for _ in $(seq 1 20); do curl -sf $base/healthz && break; sleep 0.5; done
+          curl -sf $base/ | grep -q '<title>Dashboard</title>'
+          curl -sf $base/apps/yksi | grep -q '<div id="app">'
+          node --input-type=module -e "
+            import { readFileSync } from 'node:fs';
+            const put = (url, body, method = 'PUT') => fetch(url, { method, headers: { 'content-type': 'application/json', 'sec-fetch-site': 'same-origin' }, body: JSON.stringify(body) });
+            const manifest = JSON.parse(readFileSync('fixtures/manifests/yksi.json', 'utf8'));
+            if ((await put('$apps/v1/manifest/yksi', manifest)).status !== 204) throw new Error('announce');
+            const first = await fetch('$apps/v1/config/yksi');
+            const etag = first.headers.get('etag');
+            if ((await fetch('$apps/v1/config/yksi', { headers: { 'if-none-match': etag } })).status !== 304) throw new Error('etag');
+            if ((await put('$base/api/values/yksi/target', { value: 200, since: 0 })).status !== 200) throw new Error('change');
+            const changed = await fetch('$apps/v1/config/yksi', { headers: { 'if-none-match': etag } });
+            if (changed.status !== 200 || (await changed.json()).app.target !== 200) throw new Error('the app sees the change');
+            const cross = await fetch('$base/api/values/yksi/target', { method: 'PUT', headers: { 'content-type': 'application/json', 'sec-fetch-site': 'cross-site' }, body: '{\"value\":300}' });
+            if (cross.status !== 403) throw new Error('a write from another site');
+            const state = await (await fetch('$base/api/state')).json();
+            if (!state.apps.some((app) => app.slug === 'yksi' && app.manifest)) throw new Error('state');
+            console.log('config channel ok');
+          "
+          test -f "$DASHBOARD_DATA/dashboard.db"
+          curl -sI $base/ | grep -qi "content-security-policy: default-src 'self'"
+          curl -sI $base/ | grep -i "content-security-policy" | grep -q "connect-src 'self';"
+          curl -sI $base/ | grep -qi "cache-control: no-cache"
+          curl -sI $base/ | grep -qi "x-robots-tag: noindex"
+          curl -sf -o /dev/null $base/sw.js
+          asset=$(curl -s $base/ | grep -o '/assets/[^"]*\.js' | head -1)
+          curl -sI "$base$asset" | grep -qi 'cache-control: public, max-age=31536000, immutable'
+          test "$(curl -s -o /dev/null -w '%{http_code}' $base/assets/missing.js)" = 404
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST $base/)" = 405
+          # Each API on its own port only: the page's port answers /v1 with the page itself.
+          curl -s $base/v1/config/yksi | grep -q '<div id="app">'
+          test "$(curl -s -o /dev/null -w '%{http_code}' $apps/api/state)" = 404
+          kill $server
+          wait $server || true
