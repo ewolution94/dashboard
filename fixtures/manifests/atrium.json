@@ -2,15 +2,6 @@
   "app": "atrium",
   "version": 1,
   "settings": {
-    "lang": {
-      "family": true
-    },
-    "theme": {
-      "family": true
-    },
-    "motion": {
-      "family": true
-    },
     "wall": {
       "type": "layout",
       "group": {
@@ -22,7 +13,7 @@
         "de": "Wand"
       },
       "help": {
-        "en": "The tiles at apps.ewolution.cloud: their places on a desktop and at mid width, and their order and height on a phone.",
+        "en": "The tiles at apps.ewolution.cloud: their spots on a desktop and at mid width, and their order and height on a phone.",
         "de": "Die Kacheln auf apps.ewolution.cloud: ihre Plätze am Desktop und in mittlerer Breite, Reihenfolge und Höhe am Telefon."
       },
       "grids": {
@@ -59,8 +50,8 @@
         {
           "id": "owner",
           "label": {
-            "en": "Owner",
-            "de": "Nur für mich"
+            "en": "Only for you",
+            "de": "Nur für dich"
           }
         }
       ],
@@ -68,6 +59,7 @@
         {
           "id": "clinch",
           "label": "Clinch",
+          "hint": "clinch.ewolution.cloud",
           "group": "web",
           "min": [
             4,
@@ -77,15 +69,7 @@
         {
           "id": "planum",
           "label": "Planum",
-          "group": "web",
-          "min": [
-            3,
-            1
-          ]
-        },
-        {
-          "id": "aale-spiele",
-          "label": "Aale Spiele",
+          "hint": "planum.ewolution.cloud",
           "group": "web",
           "min": [
             3,
@@ -95,6 +79,7 @@
         {
           "id": "pulse",
           "label": "Pulse",
+          "hint": "pulse.ewolution.cloud",
           "group": "web",
           "min": [
             3,
@@ -104,24 +89,17 @@
         {
           "id": "cantina",
           "label": "Cantina",
+          "hint": "cantina.ewolution.cloud",
           "group": "web",
           "min": [
             3,
-            1
+            2
           ]
         },
         {
           "id": "axioma",
           "label": "Axioma",
-          "group": "web",
-          "min": [
-            3,
-            1
-          ]
-        },
-        {
-          "id": "tcgsl",
-          "label": "TCGSL",
+          "hint": "axioma.ewolution.cloud",
           "group": "web",
           "min": [
             3,
@@ -131,6 +109,27 @@
         {
           "id": "fermata",
           "label": "Fermata",
+          "hint": "fermata.ewolution.cloud",
+          "group": "web",
+          "min": [
+            3,
+            1
+          ]
+        },
+        {
+          "id": "aale-spiele",
+          "label": "Aale Spiele",
+          "hint": "aale-spiele.ewolution.cloud",
+          "group": "web",
+          "min": [
+            3,
+            1
+          ]
+        },
+        {
+          "id": "tcgsl",
+          "label": "TCGSL",
+          "hint": "tcgsl.ewolution.cloud",
           "group": "web",
           "min": [
             3,
@@ -140,6 +139,7 @@
         {
           "id": "schaetzle",
           "label": "Schätzle",
+          "hint": "schaetzle.ewolution.cloud",
           "group": "web",
           "min": [
             3,
@@ -149,15 +149,7 @@
         {
           "id": "vollmond",
           "label": "Vollmond",
-          "group": "web",
-          "min": [
-            3,
-            1
-          ]
-        },
-        {
-          "id": "stichle",
-          "label": "Stichle",
+          "hint": "vollmond.ewolution.cloud",
           "group": "web",
           "min": [
             3,
@@ -167,6 +159,7 @@
         {
           "id": "kritzle",
           "label": "Kritzle",
+          "hint": "kritzle.ewolution.cloud",
           "group": "web",
           "min": [
             3,
@@ -176,6 +169,17 @@
         {
           "id": "cdnms",
           "label": "CDNMS",
+          "hint": "cdnms.ewolution.cloud",
+          "group": "web",
+          "min": [
+            3,
+            1
+          ]
+        },
+        {
+          "id": "stichle",
+          "label": "Stichle",
+          "hint": "stichle.ewolution.cloud",
           "group": "web",
           "min": [
             3,
@@ -185,6 +189,7 @@
         {
           "id": "stammtisch",
           "label": "Stammtisch",
+          "hint": "stammtisch.ewolution.cloud",
           "group": "web",
           "min": [
             3,
@@ -194,6 +199,7 @@
         {
           "id": "wuerfle",
           "label": "Würfle",
+          "hint": "wuerfle.ewolution.cloud",
           "group": "web",
           "min": [
             3,
@@ -203,6 +209,7 @@
         {
           "id": "yksi",
           "label": "Yksi",
+          "hint": "yksi.ewolution.cloud",
           "group": "web",
           "min": [
             3,
@@ -212,6 +219,7 @@
         {
           "id": "skibbo",
           "label": "Skibbo",
+          "hint": "skibbo.ewolution.cloud",
           "group": "web",
           "min": [
             3,
@@ -221,6 +229,7 @@
         {
           "id": "randomiser",
           "label": "Randomiser",
+          "hint": "randomiser.ewolution.cloud",
           "group": "web",
           "min": [
             3,
@@ -230,6 +239,7 @@
         {
           "id": "curveextreme",
           "label": "CurveExtreme",
+          "hint": "curveextreme.ewolution.cloud",
           "group": "web",
           "min": [
             3,
@@ -239,6 +249,7 @@
         {
           "id": "pokeproxy",
           "label": "PokeProxy",
+          "hint": "pokeproxy.ewolution.cloud",
           "group": "web",
           "min": [
             3,
@@ -248,6 +259,7 @@
         {
           "id": "pitcher",
           "label": "Pitcher",
+          "hint": "pitcher.ewolution.cloud",
           "group": "web",
           "min": [
             3,
@@ -257,6 +269,7 @@
         {
           "id": "fundus",
           "label": "Fundus",
+          "hint": "fundus.ewolution.cloud",
           "group": "web",
           "min": [
             3,
@@ -266,6 +279,7 @@
         {
           "id": "linea",
           "label": "Linea",
+          "hint": "linea.ewolution.cloud",
           "group": "web",
           "min": [
             3,
@@ -275,6 +289,7 @@
         {
           "id": "verso",
           "label": "Verso",
+          "hint": "verso.ewolution.cloud",
           "group": "private",
           "min": [
             3,
@@ -284,6 +299,7 @@
         {
           "id": "encore",
           "label": "Encore",
+          "hint": "encore.ewolution.cloud",
           "group": "private",
           "min": [
             3,
@@ -293,6 +309,7 @@
         {
           "id": "census",
           "label": "Census",
+          "hint": "census.ewolution.cloud",
           "group": "owner",
           "min": [
             3,
@@ -302,6 +319,17 @@
         {
           "id": "folio",
           "label": "Folio",
+          "hint": "folio.ewolution.cloud",
+          "group": "owner",
+          "min": [
+            3,
+            1
+          ]
+        },
+        {
+          "id": "dashboard",
+          "label": "Dashboard",
+          "hint": "dashboard.ewolution.cloud",
           "group": "owner",
           "min": [
             3,
@@ -476,13 +504,19 @@
             "census": [
               1,
               1,
-              6,
+              4,
               2
             ],
             "folio": [
-              7,
+              5,
               1,
-              6,
+              4,
+              2
+            ],
+            "dashboard": [
+              9,
+              1,
+              4,
               2
             ]
           }
@@ -654,6 +688,12 @@
               4,
               1,
               3,
+              2
+            ],
+            "dashboard": [
+              1,
+              3,
+              6,
               2
             ]
           }
