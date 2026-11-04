@@ -1,10 +1,11 @@
 <!--
   The desktop's sidebar: Overview, Family and History, then a page per layout setting (Atrium's
   wall, the landing's pins, Aale Spiele's games: whatever the manifests declare), then every app.
-  Each shows how many values are set here.
+  Each shows how many values are set here, and a layout page its draft, while one waits for Apply.
 -->
 <script lang="ts">
   import { data } from '../lib/data.svelte.ts';
+  import { drafts } from '../lib/drafts.svelte.ts';
   import { router, pathOf } from '../lib/router.svelte.ts';
   import { pagesOf, tx } from '../lib/describe.ts';
   import { t } from '../lib/i18n/index.svelte.ts';
@@ -42,7 +43,8 @@
           {@const path = `/apps/${app.slug}/${page.id}`}
           {@const n = setIn(app.slug, page.keys)}
           <a href={path} onclick={router.follow} aria-current={current(path) ? 'page' : undefined}>
-            <span class="nl">{app.name} · {tx(page.title)}</span>{#if n}<span class="n">{n}</span>{/if}
+            <span class="nl">{app.name} · {tx(page.title)}</span>
+            {#if drafts.waiting(app.slug, page.keys)}<span class="n">{t('nav.draft')}</span>{:else if n}<span class="n">{n}</span>{/if}
           </a>
         {/each}
       </nav>

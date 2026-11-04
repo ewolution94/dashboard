@@ -2,17 +2,18 @@
   A wall of tiles (Atrium's): per width a grid where a tile is dragged to move it and by its edge to
   resize it, and one column for a phone, where the tiles have an order and a height. The grids are
   Folio's <ewo-tile-grid>: a tile dropped on others makes room (they trade places, or move down),
-  and the gaps close after every change. Undo and redo step through this visit's changes; Close gaps
-  packs the tiles beside each other too. Arranging the grids takes a pointer and room, so on a phone
-  they're shown, not edited, and the Phone tab opens first.
+  and the gaps close after every change. Changes collect in a draft until Apply saves them as one
+  (lib/drafts); undo and redo step through the draft, Close gaps packs the tiles beside each other
+  too. Arranging the grids takes a pointer and room, so on a phone they're shown, not edited, and the
+  Phone tab opens first.
 -->
 <script lang="ts">
   import { builtIn, check, type Json, type LayoutSpec, type Rect } from '../../vendor/ewo/elements/config-core.js';
   import { firstFree, hasGaps, pack, type Tiles } from '../../vendor/ewo/elements/tile-grid-math.js';
   import type { AppInfo } from '../lib/api.ts';
-  import { data } from '../lib/data.svelte.ts';
+  import { drafts } from '../lib/drafts.svelte.ts';
   import { clone, itemLabel, labelOf, tx } from '../lib/describe.ts';
-  import { t } from '../lib/i18n/index.svelte.ts';
+  import { t, tn } from '../lib/i18n/index.svelte.ts';
   import AppIcon from './AppIcon.svelte';
 
   type Cells = Record<string, Rect>;
@@ -35,12 +36,13 @@
   // svelte-ignore state_referenced_locally
   let tab = $state(narrowScreen.matches ? 'narrow' : Object.keys(spec.grids)[0]);
   let selected = $state<string | null>(null);
-  /** This visit's values before and after each change, for undo and redo (null: the built-in one). */
-  let past = $state.raw<(Json | null)[]>([]);
-  let future = $state.raw<(Json | null)[]>([]);
 
-  const isSet = $derived(data.value(app.slug, key) !== undefined);
-  const wall = $derived((check(spec, data.value(app.slug, key)) ?? builtIn(key, spec)) as Wall);
+  /** The wall on screen: the draft, or the saved one (null: the built-in one). */
+  const current = $derived(drafts.value(app.slug, key));
+  const draft = $derived(drafts.of(app.slug, key));
+  const changed = $derived(drafts.changed(app.slug, key));
+  const isSet = $derived(current !== null);
+  const wall = $derived((check(spec, current) ?? builtIn(key, spec)) as Wall);
   const label = $derived(labelOf(key, spec));
   const columns = $derived(tab === 'narrow' ? 1 : spec.grids[tab].columns);
   const name = (slug: string) => itemLabel(spec.tiles, slug);
@@ -61,34 +63,29 @@
     return t('wall.selected', { name: name(selected!), w: r[2], h: r[3], c: r[0], r: r[1], mw, mh });
   });
 
-  /** Every change goes through here, so it can be undone. */
-  function save(next: Json | null) {
-    past = [...past, data.value(app.slug, key) ?? null];
-    future = [];
-    data.set(app.slug, key, next);
-  }
+  /** Every change goes into the draft, so it can be undone, and reaches the app only with Apply. */
+  const save = (next: Json | null) => drafts.change(app.slug, key, next);
+  const undo = () => drafts.undo(app.slug, key);
+  const redo = () => drafts.redo(app.slug, key);
+  const apply = () => drafts.apply(app.slug, key);
+  const discard = () => drafts.discard(app.slug, key);
 
-  function undo() {
-    if (!past.length) return;
-    future = [data.value(app.slug, key) ?? null, ...future];
-    data.set(app.slug, key, past.at(-1)!);
-    past = past.slice(0, -1);
-  }
-
-  function redo() {
-    if (!future.length) return;
-    past = [...past, data.value(app.slug, key) ?? null];
-    data.set(app.slug, key, future[0]);
-    future = future.slice(1);
-  }
+  const mod = (event: KeyboardEvent) => (event.metaKey || event.ctrlKey) && !event.altKey;
 
   function keys(event: KeyboardEvent) {
-    if (!(event.metaKey || event.ctrlKey) || event.altKey) return;
+    if (!mod(event)) return;
     const k = event.key.toLowerCase();
     if (k === 'z' && !event.shiftKey) undo();
     else if ((k === 'z' && event.shiftKey) || k === 'y') redo();
     else return;
     event.preventDefault();
+  }
+
+  /** ⌘S applies, wherever the focus is, while there's something to apply. */
+  function saveKey(event: KeyboardEvent) {
+    if (!changed || !mod(event) || event.shiftKey || event.key.toLowerCase() !== 's') return;
+    event.preventDefault();
+    apply();
   }
 
   function place(group: string, tiles: Tiles) {
@@ -127,14 +124,16 @@
   }
 </script>
 
+<svelte:window onkeydown={saveKey} />
+
 <!-- svelte-ignore a11y_no_static_element_interactions: ⌘Z and ⇧⌘Z from the tiles and buttons inside -->
 <div class="editor" onkeydown={keys}>
   <div class="chips">
     <ewo-segmented label={t('wall.width')} value={tab} options={tabs} onchange={(e) => ((tab = e.detail.value), (selected = null))}></ewo-segmented>
     {#if tab !== 'narrow'}<span class="winfo">{info}</span>{/if}
     <span class="acts">
-      <ewo-button size="sm" variant="quiet" disabled={!past.length} title="⌘Z" onclick={undo}>{t('wall.undo')}</ewo-button>
-      <ewo-button size="sm" variant="quiet" disabled={!future.length} title="⇧⌘Z" onclick={redo}>{t('wall.redo')}</ewo-button>
+      <ewo-button size="sm" variant="quiet" disabled={!draft?.past.length} title="⌘Z" onclick={undo}>{t('wall.undo')}</ewo-button>
+      <ewo-button size="sm" variant="quiet" disabled={!draft?.future.length} title="⇧⌘Z" onclick={redo}>{t('wall.redo')}</ewo-button>
       {#if tab !== 'narrow' && !phone}
         <ewo-button size="sm" disabled={!gaps} title={t('wall.tidyHint')} onclick={tidy}>{t('wall.tidy')}</ewo-button>
       {/if}
@@ -201,6 +200,19 @@
         {/if}
       </section>
     {/each}
+  {/if}
+
+  {#if changed && draft}
+    <div class="apply">
+      <p aria-live="polite">
+        <b>{tn('wall.unapplied', draft.past.length)}</b>
+        {drafts.stale(app.slug, key) ? t('wall.stale') : t('wall.notYet', { name: app.name })}
+      </p>
+      <span class="acts">
+        <ewo-button size="sm" variant="quiet" onclick={discard}>{t('wall.discard')}</ewo-button>
+        <ewo-button size="sm" variant="primary" title="⌘S" onclick={apply}>{t('wall.apply')}</ewo-button>
+      </span>
+    </div>
   {/if}
 </div>
 
@@ -285,5 +297,36 @@
   }
   .lrow.nw .acts {
     justify-content: flex-end;
+  }
+  /* A draft to apply: kept in sight at the bottom of the window while the grids scroll by. */
+  .apply {
+    position: sticky;
+    bottom: max(12px, env(safe-area-inset-bottom, 0px));
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    padding: 9px 10px 9px 16px;
+    background: var(--ewo-bg-raised);
+    border: 1px solid var(--ewo-line-strong);
+    border-radius: var(--ewo-r-sm);
+    box-shadow: 0 10px 28px -14px var(--ewo-shadow-color);
+  }
+  .apply p {
+    flex: 1 1 260px;
+    min-width: 0;
+    font-size: 12.5px;
+    color: var(--ewo-fg-2);
+  }
+  .apply b {
+    color: var(--ewo-fg);
+    font-weight: 600;
+  }
+  .apply .acts {
+    display: flex;
+    gap: 8px;
+    margin-left: auto;
   }
 </style>
