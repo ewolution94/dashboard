@@ -11,6 +11,7 @@ import '../vendor/ewo/elements/settings-button.js';
 import '../vendor/ewo/elements/sheet.js';
 import '../vendor/ewo/elements/switch.js';
 import '../vendor/ewo/elements/table.js';
+import '../vendor/ewo/elements/tile-grid.js';
 import '../vendor/ewo/elements/toaster.js';
 import { pressFeedback } from '../vendor/ewo/elements/press.js';
 

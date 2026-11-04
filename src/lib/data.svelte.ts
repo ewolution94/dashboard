@@ -134,9 +134,15 @@ class Data {
     if (!state) return;
     const values = { ...state.values, [revision.scope]: { ...(state.values[revision.scope] ?? {}) } };
     const revs = { ...state.revs, [revision.scope]: { ...(state.revs[revision.scope] ?? {}) } };
-    if (revision.after === null) delete values[revision.scope][revision.key];
-    else values[revision.scope][revision.key] = revision.after;
-    revs[revision.scope][revision.key] = revision.id;
+    // Back to built-in leaves no value on the server, so its revision there is 0 again (the next
+    // change's `since`), as a reload would say.
+    if (revision.after === null) {
+      delete values[revision.scope][revision.key];
+      delete revs[revision.scope][revision.key];
+    } else {
+      values[revision.scope][revision.key] = revision.after;
+      revs[revision.scope][revision.key] = revision.id;
+    }
     this.state = { ...state, values, revs, rev: Math.max(state.rev, revision.id) };
   }
 }

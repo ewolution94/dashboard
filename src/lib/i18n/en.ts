@@ -107,12 +107,15 @@ export const en = {
 
   'wall.width': 'Width',
   'wall.phone': 'Phone',
-  'wall.how': 'Drag a tile to move it, its corner to resize it; or focus it and use the arrow keys (with Shift to resize). Everything snaps to the grid.',
+  'wall.how': 'Drag a tile to move it: dropped on another, the two trade places, or the tiles in the way move down. Drag its edge or corner to resize it. Or click it and use the arrow keys (with Shift to resize).',
   'wall.viewOnly': 'Arranging the grids needs a bigger screen. The Phone tab works here.',
   'wall.selected': '{name} · {w} × {h} at column {c}, row {r} · smallest {mw} × {mh}',
-  'wall.tile': '{name}, {w} × {h} at column {c}, row {r}',
-  'wall.taken': 'That spot is taken, so the tile went back.',
   'wall.unplaced': 'Not placed: {list}. They follow after the placed ones.',
+  'wall.place': 'Place them',
+  'wall.undo': 'Undo',
+  'wall.redo': 'Redo',
+  'wall.tidy': 'Close gaps',
+  'wall.tidyHint': 'Moves tiles up and into the gaps beside other tiles, at this width',
   'wall.phoneHint': 'One column on a phone: the tiles in this order, each at its own height in pixels ({base} unless it says otherwise).',
   'wall.heightOf': 'Height of {name}',
 

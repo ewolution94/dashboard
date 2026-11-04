@@ -109,12 +109,15 @@ export const de: Record<MessageKey, string> = {
 
   'wall.width': 'Breite',
   'wall.phone': 'Telefon',
-  'wall.how': 'Zieh eine Kachel, um sie zu verschieben, an ihrer Ecke, um die Größe zu ändern; oder fokussier sie und nimm die Pfeiltasten (mit Umschalt für die Größe). Alles rastet im Raster ein.',
+  'wall.how': 'Zieh eine Kachel, um sie zu verschieben: auf eine andere gezogen, tauschen die beiden die Plätze, oder die Kacheln im Weg rücken nach unten. Am Rand oder an der Ecke ziehen ändert die Größe. Oder klick sie an und nimm die Pfeiltasten (mit Umschalt für die Größe).',
   'wall.viewOnly': 'Die Raster anzuordnen braucht einen größeren Bildschirm. Der Telefon-Tab geht hier.',
   'wall.selected': '{name} · {w} × {h} in Spalte {c}, Zeile {r} · mindestens {mw} × {mh}',
-  'wall.tile': '{name}, {w} × {h} in Spalte {c}, Zeile {r}',
-  'wall.taken': 'Der Platz ist belegt, die Kachel ist zurück.',
   'wall.unplaced': 'Ohne Platz: {list}. Sie folgen nach den platzierten.',
+  'wall.place': 'Platzieren',
+  'wall.undo': 'Rückgängig',
+  'wall.redo': 'Wiederholen',
+  'wall.tidy': 'Lücken schließen',
+  'wall.tidyHint': 'Rückt Kacheln nach oben und in die Lücken neben anderen Kacheln, in dieser Breite',
   'wall.phoneHint': 'Eine Spalte am Telefon: die Kacheln in dieser Reihenfolge, jede in ihrer Höhe in Pixeln ({base}, wenn nichts anderes dasteht).',
   'wall.heightOf': 'Höhe von {name}',
 
