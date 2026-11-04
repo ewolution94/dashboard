@@ -25,7 +25,9 @@ changed in one place instead of in code. At dashboard.ewolution.cloud, behind Cl
 app server ──PUT /v1/manifest/<slug>──▶ ┌──────────────┐ ◀── the page (/api, behind Access)
            ◀─GET /v1/config/<slug>───── │  Dashboard   │
              (ETag, 304 until a change) │  SQLite      │
-the landing ◀─GET /v1/resolved/landing─ └──────────────┘
+the landing ◀─GET /v1/resolved/landing─ │              │
+            ──GET /ewo.config.json────▶ └──────────────┘
+              (Dashboard reads it)
 ```
 
 Two listeners. The public one (`PORT`, 8080) serves the page and its API (`/api/state`,
@@ -43,7 +45,11 @@ announces its manifest and polls its values with an ETag.
   an app's slug), revisions. A snapshot of the values every night at 03:30 in `/data/snapshots`
   (the last 30).
 - `server/catalog.json`: the apps Dashboard knows (name, host, group), so the overview lists them
-  before they announce anything.
+  before they announce anything. An app with no server to announce from (the landing: Caddy and
+  files) has a `manifest` URL there instead.
+- `server/manifests.mjs`: reads those manifests at start and every ten minutes (30 s after a failed
+  read), and announces each one that changed; a failed read keeps the last. The landing then asks
+  `/v1/resolved/landing` for its values, checked and resolved here (Caddy can't).
 - What an app gets: fixed > set for the app > the app's own default > set for the family >
   built-in. Folio's `config-server` resolves it in the app (and keeps the last answer when
   Dashboard is down); `config-client` reads it in the page.
@@ -71,6 +77,7 @@ npm run build && DASHBOARD_OPEN=1 DASHBOARD_DATA=.dev/prod npm start   # the pro
 | `DASHBOARD_ACCESS_TEAM`, `DASHBOARD_ACCESS_AUD` | — | Cloudflare Access; without them every page request gets 503 |
 | `DASHBOARD_OPEN` | — | `1` turns the Access check off (local only) |
 | `DASHBOARD_OPS` | — | a JSON file with each app's state and last deploy, until Pulse feeds it |
+| `DASHBOARD_MANIFESTS` | the catalogue's | `slug=url,…` in place of a catalogue `manifest` URL (a local landing, CI's smoke test) |
 
 Folio's elements and helpers are vendored: in Folio, `npm run vendor -- dashboard`.
 

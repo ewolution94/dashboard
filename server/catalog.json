@@ -50,7 +50,8 @@
       "slug": "landing",
       "name": "Landing",
       "host": "ewolution.cloud",
-      "group": "web"
+      "group": "web",
+      "manifest": "http://ewolution-landing/ewo.config.json"
     },
     {
       "slug": "clinch",

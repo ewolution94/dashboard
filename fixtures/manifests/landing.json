@@ -2,15 +2,6 @@
   "app": "landing",
   "version": 1,
   "settings": {
-    "lang": {
-      "family": true
-    },
-    "theme": {
-      "family": true
-    },
-    "motion": {
-      "family": true
-    },
     "selected": {
       "type": "pick",
       "group": {
@@ -22,8 +13,8 @@
         "de": "Ausgewählt"
       },
       "help": {
-        "en": "The three that open the index at ewolution.cloud.",
-        "de": "Die drei, mit denen das Verzeichnis auf ewolution.cloud beginnt."
+        "en": "The three that open the index at ewolution.cloud, in their order. The rest stay in their groups.",
+        "de": "Die drei, mit denen das Verzeichnis auf ewolution.cloud beginnt, in ihrer Reihenfolge. Die übrigen bleiben in ihren Gruppen."
       },
       "n": 3,
       "from": [
@@ -98,6 +89,11 @@
           "hint": "linea.ewolution.cloud"
         },
         {
+          "id": "stichle",
+          "label": "Stichle",
+          "hint": "stichle.ewolution.cloud"
+        },
+        {
           "id": "aale-spiele",
           "label": "Aale Spiele",
           "hint": "aale-spiele.ewolution.cloud"
@@ -121,11 +117,6 @@
           "id": "cdnms",
           "label": "CDNMS",
           "hint": "cdnms.ewolution.cloud"
-        },
-        {
-          "id": "stichle",
-          "label": "Stichle",
-          "hint": "stichle.ewolution.cloud"
         },
         {
           "id": "stammtisch",
@@ -160,7 +151,7 @@
         {
           "id": "harbor",
           "label": "Harbor",
-          "hint": "localhost"
+          "hint": "localhost:5173"
         },
         {
           "id": "mulpur",
@@ -260,9 +251,14 @@
       },
       "label": {
         "en": "For the afternoon meeting",
-        "de": "Für die Nachmittagsrunde"
+        "de": "Fürs Nachmittags-Meeting"
       },
       "ids": [
+        {
+          "id": "stichle",
+          "label": "Stichle",
+          "hint": "stichle.ewolution.cloud"
+        },
         {
           "id": "aale-spiele",
           "label": "Aale Spiele",
@@ -287,11 +283,6 @@
           "id": "cdnms",
           "label": "CDNMS",
           "hint": "cdnms.ewolution.cloud"
-        },
-        {
-          "id": "stichle",
-          "label": "Stichle",
-          "hint": "stichle.ewolution.cloud"
         },
         {
           "id": "stammtisch",
@@ -339,7 +330,7 @@
         {
           "id": "harbor",
           "label": "Harbor",
-          "hint": "localhost"
+          "hint": "localhost:5173"
         },
         {
           "id": "mulpur",

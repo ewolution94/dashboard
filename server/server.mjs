@@ -18,6 +18,7 @@ import { createAccess } from './access.mjs';
 import { createAppApi, createPageApi, json } from './api.mjs';
 import { createDashboard } from './dashboard.mjs';
 import { createGuard } from './guard.mjs';
+import { EVERY_MS, RETRY_MS, createManifestReader, manifestSources } from './manifests.mjs';
 import { openStore } from './store.mjs';
 
 const env = process.env;
@@ -79,6 +80,8 @@ const ops = () => {
   }
 };
 const dashboard = createDashboard(store, { catalog, ops });
+// The landing can't announce its manifest (Caddy, no app server): Dashboard reads it (manifests.mjs).
+const manifests = createManifestReader(dashboard, store, manifestSources(catalog, env.DASHBOARD_MANIFESTS));
 const access = createAccess({ team: env.DASHBOARD_ACCESS_TEAM, aud: env.DASHBOARD_ACCESS_AUD });
 // Dashboard changes every app: without Access it answers nothing but /healthz, unless it's asked to
 // run open (locally, CI's smoke test: DASHBOARD_OPEN=1).
@@ -210,11 +213,20 @@ function scheduleSnapshot() {
   nightly.unref();
 }
 scheduleSnapshot();
+let rereading;
+function readManifests() {
+  manifests.readAll().then((results) => {
+    rereading = setTimeout(readManifests, Object.values(results).includes('failed') ? RETRY_MS : EVERY_MS);
+    rereading.unref();
+  });
+}
+readManifests();
 
 // Docker stops containers with SIGTERM, which Node ignores as PID 1 unless handled.
 for (const signal of ['SIGTERM', 'SIGINT']) {
   process.on(signal, () => {
     clearTimeout(nightly);
+    clearTimeout(rereading);
     let open = 2;
     const done = () => --open === 0 && (store.close(), process.exit(0));
     server.close(done);

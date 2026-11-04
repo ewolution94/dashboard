@@ -62,9 +62,16 @@ jobs:
           kill $server
           wait $server || true
 
-          DASHBOARD_OPEN=1 node server/server.mjs &
+          # The landing's manifest, which Dashboard reads itself, from a stand-in for its container.
+          python3 -m http.server 7597 --bind 127.0.0.1 --directory fixtures/manifests >/dev/null 2>&1 &
+          landing=$!
+          for _ in $(seq 1 20); do curl -sf -o /dev/null http://127.0.0.1:7597/landing.json && break; sleep 0.5; done
+          DASHBOARD_OPEN=1 DASHBOARD_MANIFESTS=landing=http://127.0.0.1:7597/landing.json node server/server.mjs &
           server=$!
           for _ in $(seq 1 20); do curl -sf $base/healthz && break; sleep 0.5; done
+          for _ in $(seq 1 20); do curl -s $apps/v1/resolved/landing | grep -q '"selected":\["planum","stichle","harbor"\]' && break; sleep 0.5; done
+          curl -s $apps/v1/resolved/landing | grep -q '"order.machine":\["harbor","mulpur"\]'
+          kill $landing
           curl -sf $base/ | grep -q '<title>Dashboard</title>'
           curl -sf $base/apps/yksi | grep -q '<div id="app">'
           node --input-type=module -e "
