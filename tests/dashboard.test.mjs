@@ -14,7 +14,7 @@ function fresh() {
   const dir = mkdtempSync(path.join(tmpdir(), 'dashboard-'));
   const store = openStore(path.join(dir, 'dashboard.db'));
   const dashboard = createDashboard(store, { catalog });
-  for (const slug of ['yksi', 'aale-spiele', 'kritzle', 'clinch', 'landing']) assert.equal(dashboard.announce(slug, fixture(slug)).ok, true);
+  for (const slug of ['yksi', 'aale-spiele', 'cantina', 'kritzle', 'clinch', 'landing']) assert.equal(dashboard.announce(slug, fixture(slug)).ok, true);
   return { store, dashboard, done: () => (store.close(), rmSync(dir, { recursive: true })) };
 }
 
@@ -57,10 +57,10 @@ test('a value equal to what the app gets anyway is stored as no value, and the s
   assert.equal(dashboard.set('clinch', 'theme', 'dark').revision, null);
   assert.equal(dashboard.set('family', 'theme', 'system').revision, null, 'system is the family’s built-in');
   dashboard.set('family', 'theme', 'dark');
-  // Aale Spiele follows the family: dark for it now changes nothing, light does.
-  assert.equal(dashboard.set('aale-spiele', 'theme', 'dark').revision, null);
-  assert.equal(dashboard.set('aale-spiele', 'theme', 'light').revision.after, 'light');
-  assert.equal(store.history().total, 4, "200, back to 500, the family’s dark, Aale Spiele’s light");
+  // Cantina follows the family: dark for it now changes nothing, light does.
+  assert.equal(dashboard.set('cantina', 'theme', 'dark').revision, null);
+  assert.equal(dashboard.set('cantina', 'theme', 'light').revision.after, 'light');
+  assert.equal(store.history().total, 4, "200, back to 500, the family’s dark, Cantina’s light");
   done();
 });
 
@@ -112,7 +112,7 @@ test('the ETag moves with the family’s and the app’s own changes only, and a
   const first = dashboard.config('yksi');
   assert.deepEqual([first.status, first.body], [200, { family: {}, app: {} }]);
   assert.equal(dashboard.config('yksi', first.etag).status, 304);
-  dashboard.set('aale-spiele', 'theme', 'dark');
+  assert.equal(dashboard.set('cantina', 'theme', 'dark').ok, true);
   assert.equal(dashboard.config('yksi', first.etag).status, 304, 'another app’s change');
   dashboard.set('yksi', 'stack', true);
   const second = dashboard.config('yksi', first.etag);

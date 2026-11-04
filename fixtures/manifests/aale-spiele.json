@@ -2,15 +2,6 @@
   "app": "aale-spiele",
   "version": 1,
   "settings": {
-    "lang": {
-      "family": true
-    },
-    "theme": {
-      "family": true
-    },
-    "motion": {
-      "family": true
-    },
     "games": {
       "type": "items",
       "group": {
@@ -22,32 +13,32 @@
         "de": "Spiele"
       },
       "help": {
-        "en": "On and off for the list and the draw, in the page’s order. Atrium’s tile reads the same list.",
-        "de": "An und aus für die Liste und die Ziehung, in der Reihenfolge der Seite. Die Kachel in Atrium liest dieselbe Liste."
+        "en": "On and off for the list and the draw, in the page’s order. Atrium’s tile shows the same list.",
+        "de": "An und aus für die Liste und die Ziehung, in der Reihenfolge der Seite. Die Kachel in Atrium zeigt dieselbe Liste."
       },
       "ids": [
         {
           "id": "skribbl",
           "label": "skribbl.io",
           "hint": {
-            "en": "Drawing",
-            "de": "Zeichnen"
+            "en": "Creative",
+            "de": "Kreativ"
           }
         },
         {
           "id": "kritzle",
           "label": "Kritzle",
           "hint": {
-            "en": "Drawing",
-            "de": "Zeichnen"
+            "en": "Creative",
+            "de": "Kreativ"
           }
         },
         {
           "id": "gartic-phone",
           "label": "Gartic Phone",
           "hint": {
-            "en": "Drawing",
-            "de": "Zeichnen"
+            "en": "Creative",
+            "de": "Kreativ"
           }
         },
         {
@@ -70,16 +61,16 @@
           "id": "travle",
           "label": "Travle",
           "hint": {
-            "en": "Geography",
-            "de": "Geografie"
+            "en": "Geo",
+            "de": "Geo"
           }
         },
         {
           "id": "impromptu",
           "label": "Impromptu",
           "hint": {
-            "en": "Drawing",
-            "de": "Zeichnen"
+            "en": "Creative",
+            "de": "Kreativ"
           }
         },
         {
@@ -158,8 +149,8 @@
           "id": "geoguessr",
           "label": "GeoGuessr",
           "hint": {
-            "en": "Geography",
-            "de": "Geografie"
+            "en": "Geo",
+            "de": "Geo"
           }
         },
         {
