@@ -58,36 +58,38 @@
   }
 </script>
 
-<section class="card">
-  <div class="cardh">
-    <span>{#if isSet}<i class="dot" aria-label={t('dot.set')}></i>{/if}{label}</span>
-    <span class="n">{t('pins.of', { count: picked.length, n: spec.n })}</span>
-    {#if isSet || draft}<button type="button" class="lnk" onclick={reset}>{t('row.backBuiltIn')}</button>{/if}
-  </div>
-  <div class="lrows">
-    {#each Array.from({ length: spec.n }, (_, i) => picked[i]) as id, i (id ?? `empty-${i}`)}
-      {#if id}
-        <div class="lrow">
-          <span class="num">{String(i + 1).padStart(2, '0')}</span>
-          <span class="ln"><span>{name(id)}</span></span>
-          <span class="lh">{hint(id)}</span>
-          <span class="acts"><ewo-button size="sm" label={t('pins.unpinOne', { name: name(id) })} onclick={() => unpin(id)}>{t('pins.unpin')}</ewo-button></span>
-        </div>
-      {:else}
-        <div class="lrow empty">
-          <span class="num">··</span>
-          <span class="ln">{t('pins.empty')}</span>
-          <span class="lh"></span>
-          <span class="acts"></span>
-        </div>
-      {/if}
-    {/each}
-  </div>
-</section>
+<div class="pick">
+  <section class="card">
+    <div class="cardh">
+      <span>{#if isSet}<i class="dot" aria-label={t('dot.set')}></i>{/if}{label}</span>
+      <span class="n">{t('pins.of', { count: picked.length, n: spec.n })}</span>
+      {#if isSet || draft}<button type="button" class="lnk" onclick={reset}>{t('row.backBuiltIn')}</button>{/if}
+    </div>
+    <div class="lrows">
+      {#each Array.from({ length: spec.n }, (_, i) => picked[i]) as id, i (id ?? `empty-${i}`)}
+        {#if id}
+          <div class="lrow">
+            <span class="num">{String(i + 1).padStart(2, '0')}</span>
+            <span class="ln"><span>{name(id)}</span></span>
+            <span class="lh">{hint(id)}</span>
+            <span class="acts"><ewo-button size="sm" label={t('pins.unpinOne', { name: name(id) })} onclick={() => unpin(id)}>{t('pins.unpin')}</ewo-button></span>
+          </div>
+        {:else}
+          <div class="lrow empty">
+            <span class="num">··</span>
+            <span class="ln">{t('pins.empty')}</span>
+            <span class="lh"></span>
+            <span class="acts"></span>
+          </div>
+        {/if}
+      {/each}
+    </div>
+  </section>
 
-{#if picked.length < spec.n}
-  <p class="warn" role="status">{tn('pins.more', spec.n - picked.length)} {t('pins.until', { list: saved.map(name).join(', ') })}</p>
-{/if}
+  {#if picked.length < spec.n}
+    <p class="warn" role="status">{tn('pins.more', spec.n - picked.length)} {t('pins.until', { list: saved.map(name).join(', ') })}</p>
+  {/if}
+</div>
 
 {#each lists as list (list.key)}
   {@const isOrderSet = data.value(app.slug, list.key) !== undefined}

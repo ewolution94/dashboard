@@ -81,6 +81,7 @@
   </div>
 {/if}
 
+<div class="flow">
 {#if !app.manifest}
   <section class="card">
     <div class="cardh"><span>{t('app.settings')}</span></div>
@@ -130,6 +131,7 @@
     {/each}
   </section>
 {/if}
+</div>
 
 <section class="card">
   <div class="cardh">

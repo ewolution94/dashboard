@@ -48,84 +48,106 @@
   <p class="sub">{t('family.sub')}</p>
 </div>
 
-<section class="card">
-  <div class="cardh"><span>{t('family.defaults')}</span><span class="n">{setHere ? t('family.setHere', { count: setHere }) : t('family.allBuiltIn')}</span></div>
-  <div class="fam">
-    <ewo-settings-basics
-      language={(fam.lang as 'system' | 'de' | 'en' | undefined) ?? 'system'}
-      theme={(fam.theme as 'system' | 'light' | 'dark' | undefined) ?? 'system'}
-      onlanguage-change={(e) => setFamily('lang', e.detail.value)}
-      ontheme-change={(e) => setFamily('theme', e.detail.value)}
-    ></ewo-settings-basics>
-    <ewo-switch row checked={fam.sounds === true} onchange={(e) => setFamily('sounds', e.detail.checked)}>
-      {#if 'sounds' in fam}<i class="dot" aria-label={t('dot.set')}></i>{/if}{labelOf('sounds', FAMILY.sounds)}
-      <span slot="hint">{t('family.soundsHint', { count: withSounds })}</span>
-    </ewo-switch>
-    <div class="frow">
-      <span class="name">{#if 'motion' in fam}<i class="dot" aria-label={t('dot.set')}></i>{/if}{labelOf('motion', motion)}</span>
-      <ewo-segmented
-        stretch
-        label={labelOf('motion', motion)}
-        value={String(fam.motion ?? motion.default)}
-        options={motion.options.map((o) => ({ value: String(o), label: optionLabel(motion, o) }))}
-        onchange={(e) => setFamily('motion', e.detail.value)}
-      ></ewo-segmented>
+<div class="split">
+  <section class="card">
+    <div class="cardh"><span>{t('family.defaults')}</span><span class="n">{setHere ? t('family.setHere', { count: setHere }) : t('family.allBuiltIn')}</span></div>
+    <div class="fam">
+      <ewo-settings-basics
+        language={(fam.lang as 'system' | 'de' | 'en' | undefined) ?? 'system'}
+        theme={(fam.theme as 'system' | 'light' | 'dark' | undefined) ?? 'system'}
+        onlanguage-change={(e) => setFamily('lang', e.detail.value)}
+        ontheme-change={(e) => setFamily('theme', e.detail.value)}
+      ></ewo-settings-basics>
+      <ewo-switch row checked={fam.sounds === true} onchange={(e) => setFamily('sounds', e.detail.checked)}>
+        {#if 'sounds' in fam}<i class="dot" aria-label={t('dot.set')}></i>{/if}{labelOf('sounds', FAMILY.sounds)}
+        <span slot="hint">{t('family.soundsHint', { count: withSounds })}</span>
+      </ewo-switch>
+      <div class="frow">
+        <span class="name">{#if 'motion' in fam}<i class="dot" aria-label={t('dot.set')}></i>{/if}{labelOf('motion', motion)}</span>
+        <ewo-segmented
+          stretch
+          label={labelOf('motion', motion)}
+          value={String(fam.motion ?? motion.default)}
+          options={motion.options.map((o) => ({ value: String(o), label: optionLabel(motion, o) }))}
+          onchange={(e) => setFamily('motion', e.detail.value)}
+        ></ewo-segmented>
+      </div>
     </div>
-  </div>
-</section>
+  </section>
 
-<section class="card">
-  <div class="cardh"><span>{t('family.who')}</span><span class="n">{t('family.firstLook')}</span></div>
-  <ewo-table label={t('family.who')} sticky density="compact" class="mx">
-    <table>
-      <thead>
-        <tr>
-          <th>{t('family.app')}</th>
-          {#each FAMILY_KEYS as key (key)}
-            {@const f = follow(key)}
-            <th>{labelOf(key, FAMILY[key])}<small><span class="full">{t('family.follow', f)}</span><span class="short">{f.n}/{f.all}</span></small></th>
-          {/each}
-        </tr>
-      </thead>
-      <tbody>
-        {#each groups as group (group.id)}
-          {@const apps = s.apps.filter((a) => a.group === group.id)}
-          {#if apps.length}
-            <tr data-group><th colspan={FAMILY_KEYS.length + 1}>{group.label}</th></tr>
-            {#each apps as app (app.slug)}
-              <tr>
-                <th scope="row"><a href="/apps/{app.slug}" onclick={router.follow}>{app.name}</a></th>
-                {#each FAMILY_KEYS as key (key)}
-                  {@const c = cell(app, key)}
-                  {#if !c}
-                    <td class="na" title={app.manifest ? t('family.notTaken') : t('family.noManifest')}>–</td>
-                  {:else}
-                    {@const mine = c.source === 'app' || c.source === 'family'}
-                    <td class:chg={mine}>
-                      {#if mine}<i class="dot" aria-label={t('dot.set')}></i>{/if}<span class="full">{formatValue(FAMILY[key], c.value)}</span><span class="short">{short(key, c.value)}</span>
-                      <SourceBadge source={c.source} />
-                    </td>
-                  {/if}
-                {/each}
-              </tr>
+  <section class="card">
+    <div class="cardh"><span>{t('family.who')}</span><span class="n">{t('family.firstLook')}</span></div>
+    <ewo-table label={t('family.who')} sticky density="compact" class="mx">
+      <table>
+        <thead>
+          <tr>
+            <th>{t('family.app')}</th>
+            {#each FAMILY_KEYS as key (key)}
+              {@const f = follow(key)}
+              <th>{labelOf(key, FAMILY[key])}<small><span class="full">{t('family.follow', f)}</span><span class="short">{f.n}/{f.all}</span></small></th>
             {/each}
-          {/if}
-        {/each}
-      </tbody>
-    </table>
-  </ewo-table>
-</section>
+          </tr>
+        </thead>
+        <tbody>
+          {#each groups as group (group.id)}
+            {@const apps = s.apps.filter((a) => a.group === group.id)}
+            {#if apps.length}
+              <tr data-group><th colspan={FAMILY_KEYS.length + 1}>{group.label}</th></tr>
+              {#each apps as app (app.slug)}
+                <tr>
+                  <th scope="row"><a href="/apps/{app.slug}" onclick={router.follow}>{app.name}</a></th>
+                  {#each FAMILY_KEYS as key (key)}
+                    {@const c = cell(app, key)}
+                    {#if !c}
+                      <td class="na" title={app.manifest ? t('family.notTaken') : t('family.noManifest')}>–</td>
+                    {:else}
+                      {@const mine = c.source === 'app' || c.source === 'family'}
+                      <td class:chg={mine}>
+                        {#if mine}<i class="dot" aria-label={t('dot.set')}></i>{/if}<span class="full">{formatValue(FAMILY[key], c.value)}</span><span class="short">{short(key, c.value)}</span>
+                        <SourceBadge source={c.source} />
+                      </td>
+                    {/if}
+                  {/each}
+                </tr>
+              {/each}
+            {/if}
+          {/each}
+        </tbody>
+      </table>
+    </ewo-table>
+  </section>
 
-<p class="legend">
-  <span><i class="dot"></i>{t('legend.set')}</span>
-  <span><SourceBadge source="app" />{t('legend.app')}</span>
-  <span><SourceBadge source="own" />{t('legend.own')}</span>
-  <span><SourceBadge source="family" />{t('legend.family')}</span>
-  <span><SourceBadge source="built-in" />{t('legend.builtIn')}</span>
-  <span><SourceBadge source="fixed" />{t('legend.fixed')}</span>
-</p>
+  <p class="legend">
+    <span><i class="dot"></i>{t('legend.set')}</span>
+    <span><SourceBadge source="app" />{t('legend.app')}</span>
+    <span><SourceBadge source="own" />{t('legend.own')}</span>
+    <span><SourceBadge source="family" />{t('legend.family')}</span>
+    <span><SourceBadge source="built-in" />{t('legend.builtIn')}</span>
+    <span><SourceBadge source="fixed" />{t('legend.fixed')}</span>
+  </p>
+</div>
 
 <style>
+  /* A wide page: the defaults stay beside the table, which takes the rest. */
+  .split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+  }
+  @container page (min-width: 1180px) {
+    .split {
+      grid-template-columns: minmax(320px, 380px) minmax(0, 1fr);
+      align-items: start;
+    }
+    .split > :first-child {
+      grid-row: span 2;
+      position: sticky;
+      top: 28px;
+    }
+    .split > .legend {
+      grid-column: 2;
+    }
+  }
   .fam {
     display: flex;
     flex-direction: column;

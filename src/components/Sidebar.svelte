@@ -76,6 +76,11 @@
     border-right: 1px solid var(--ewo-line);
     scrollbar-width: thin;
   }
+  @media (min-width: 1921px) {
+    .side {
+      border-left: 1px solid var(--ewo-line);
+    }
+  }
   .sideh {
     display: flex;
     align-items: center;

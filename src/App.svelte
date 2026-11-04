@@ -69,4 +69,9 @@
   .main {
     min-width: 0;
   }
+  @media (min-width: 1921px) {
+    .main {
+      border-right: 1px solid var(--ewo-line);
+    }
+  }
 </style>

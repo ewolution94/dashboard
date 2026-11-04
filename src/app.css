@@ -8,6 +8,8 @@
 
 :root {
   --side: 240px;
+  /* A 1080p screen's width: wider than that, the shell keeps to it in the middle. */
+  --group: 1920px;
 }
 
 /* Two quick taps on a control must not zoom the page (learnings/ios-and-webkit.md). */
@@ -60,9 +62,13 @@ time,
 }
 
 @media (min-width: 760px) {
+  /* Wider than a 1080p screen, everything you use keeps to a centred group as wide as one, the
+     sidebar at its left edge and a hairline either side (Pitcher's rule). */
   .shell {
     display: grid;
     grid-template-columns: var(--side) minmax(0, 1fr);
+    max-width: var(--group);
+    margin-inline: auto;
   }
   .top {
     display: none !important;
@@ -94,13 +100,49 @@ time,
   flex: none;
 }
 
-/* ── a page ── */
+/* ── a page: as wide as the group leaves it; past a point its cards share two columns ── */
+.main {
+  container: page / inline-size;
+}
+
 .pg {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 22px;
-  padding: 28px 36px 72px;
-  max-width: 1010px;
+  padding: 28px 40px 72px;
+}
+
+/* Cards in reading order; on a wide page they flow down two columns, none split between them.
+   `.roomy` waits for more room (the overview's rows have five columns). */
+.flow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 22px;
+  align-content: start;
+}
+
+@container page (min-width: 1180px) {
+  .flow:not(.roomy):has(> :nth-child(2)) {
+    display: block;
+    columns: 2;
+    column-gap: 22px;
+  }
+  .flow:not(.roomy):has(> :nth-child(2)) > * {
+    break-inside: avoid;
+    margin-bottom: 22px;
+  }
+}
+
+@container page (min-width: 1400px) {
+  .flow.roomy:has(> :nth-child(2)) {
+    display: block;
+    columns: 2;
+    column-gap: 22px;
+  }
+  .flow.roomy:has(> :nth-child(2)) > * {
+    break-inside: avoid;
+    margin-bottom: 22px;
+  }
 }
 
 @media (max-width: 759px) {

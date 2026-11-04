@@ -62,6 +62,7 @@
   <ewo-segmented label={t('overview.show')} value={filter} options={[{ value: 'all', label: t('overview.all') }, ...groups.map((g) => ({ value: g.id, label: g.short }))]} onchange={(e) => (filter = e.detail.value)}></ewo-segmented>
 </div>
 
+<div class="flow roomy">
 {#each groups.filter((g) => filter === 'all' || filter === g.id) as group (group.id)}
   {@const apps = s.apps.filter((a) => a.group === group.id)}
   {#if apps.length}
@@ -90,6 +91,7 @@
     </section>
   {/if}
 {/each}
+</div>
 
 <style>
   .strip {

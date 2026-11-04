@@ -30,14 +30,22 @@
   {#if help}<p class="sub">{help}</p>{/if}
 </div>
 
+<!-- A wall takes the page's width; the lists flow, two columns on a wide page. -->
 {#each specs as { key, spec } (key)}
   {#if spec.type === 'layout'}
     <WallEditor {app} {key} spec={spec as LayoutSpec} />
-  {:else if spec.type === 'pick'}
-    <PinsEditor {app} {key} spec={spec as PickSpec} orders={orders(spec as PickSpec)} />
-  {:else if spec.type === 'items'}
-    <ItemsEditor {app} {key} spec={spec as ItemsSpec} />
-  {:else if spec.type === 'order' && !drawn.has(key)}
-    <OrderEditor {app} {key} spec={spec as OrderSpec} />
   {/if}
 {/each}
+{#if specs.some(({ spec }) => spec.type !== 'layout')}
+  <div class="flow">
+    {#each specs as { key, spec } (key)}
+      {#if spec.type === 'pick'}
+        <PinsEditor {app} {key} spec={spec as PickSpec} orders={orders(spec as PickSpec)} />
+      {:else if spec.type === 'items'}
+        <ItemsEditor {app} {key} spec={spec as ItemsSpec} />
+      {:else if spec.type === 'order' && !drawn.has(key)}
+        <OrderEditor {app} {key} spec={spec as OrderSpec} />
+      {/if}
+    {/each}
+  </div>
+{/if}
