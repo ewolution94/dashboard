@@ -19,7 +19,7 @@
     <span>{#if isSet}<i class="dot" aria-label={t('dot.set')}></i>{/if}{label}</span><span class="n">{order.length}</span>
     {#if isSet}<button type="button" class="lnk" onclick={() => data.set(app.slug, key, null)}>{t('row.backBuiltIn')}</button>{/if}
   </div>
-  <ewo-reorder {label} arrows onchange={(e) => data.set(app.slug, key, e.detail.order)}>
+  <ewo-reorder {label} arrows onchange={(e) => e.target === e.currentTarget && data.set(app.slug, key, e.detail.order)}>
     {#each order as id, i (id)}
       <div class="lrow" data-key={id} data-label={itemLabel(spec.ids, id)}>
         <span class="num">{String(i + 1).padStart(2, '0')}</span>

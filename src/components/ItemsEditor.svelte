@@ -39,7 +39,7 @@
     <span class="n">{on === null ? items.length : t('items.on', { count: on, all: items.length })}</span>
     {#if isSet}<button type="button" class="lnk" onclick={() => data.set(app.slug, key, null)}>{t('row.backBuiltIn')}</button>{/if}
   </div>
-  <ewo-reorder {label} arrows onchange={(e) => reorder(e.detail.order)}>
+  <ewo-reorder {label} arrows onchange={(e) => e.target === e.currentTarget && reorder(e.detail.order)}>
     {#each items as item, i (item.id)}
       {@const name = itemLabel(spec.ids, item.id)}
       <div class="lrow" class:off={item.on === false} data-key={item.id} data-label={name}>

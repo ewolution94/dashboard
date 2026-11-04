@@ -98,7 +98,7 @@
       <span>{#if isOrderSet}<i class="dot" aria-label={t('dot.set')}></i>{/if}{labelOf(list.key, list.spec)}</span><span class="n">{list.shown.length}</span>
       {#if isOrderSet}<button type="button" class="lnk" onclick={() => data.set(app.slug, list.key, null)}>{t('row.backBuiltIn')}</button>{/if}
     </div>
-    <ewo-reorder label={labelOf(list.key, list.spec)} arrows onchange={(e) => reorder(list, [...e.detail.order])}>
+    <ewo-reorder label={labelOf(list.key, list.spec)} arrows onchange={(e) => e.target === e.currentTarget && reorder(list, [...e.detail.order])}>
       {#each list.shown as id, i (id)}
         <div class="lrow" data-key={id} data-label={name(id)}>
           <span class="num">{String(list.start + i + 1).padStart(2, '0')}</span>
