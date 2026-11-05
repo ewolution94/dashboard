@@ -287,6 +287,16 @@
           ]
         },
         {
+          "id": "wichtle",
+          "label": "Wichtle",
+          "hint": "wichtle.ewolution.cloud",
+          "group": "web",
+          "min": [
+            3,
+            1
+          ]
+        },
+        {
           "id": "verso",
           "label": "Verso",
           "hint": "verso.ewolution.cloud",
@@ -484,6 +494,12 @@
               12,
               6,
               1
+            ],
+            "wichtle": [
+              1,
+              13,
+              12,
+              1
             ]
           },
           "private": {
@@ -661,6 +677,12 @@
               27,
               6,
               1
+            ],
+            "wichtle": [
+              1,
+              28,
+              6,
+              1
             ]
           },
           "private": {
@@ -706,6 +728,12 @@
           }
         }
       }
+    },
+    "lang": {
+      "family": true
+    },
+    "theme": {
+      "family": true
     }
   }
 }

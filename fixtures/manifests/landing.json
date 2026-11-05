@@ -89,6 +89,11 @@
           "hint": "linea.ewolution.cloud"
         },
         {
+          "id": "wichtle",
+          "label": "Wichtle",
+          "hint": "wichtle.ewolution.cloud"
+        },
+        {
           "id": "stichle",
           "label": "Stichle",
           "hint": "stichle.ewolution.cloud"
@@ -240,6 +245,11 @@
           "id": "linea",
           "label": "Linea",
           "hint": "linea.ewolution.cloud"
+        },
+        {
+          "id": "wichtle",
+          "label": "Wichtle",
+          "hint": "wichtle.ewolution.cloud"
         }
       ]
     },
@@ -338,6 +348,12 @@
           "hint": "macOS · menu bar"
         }
       ]
+    },
+    "lang": {
+      "family": true
+    },
+    "theme": {
+      "family": true
     }
   }
 }
