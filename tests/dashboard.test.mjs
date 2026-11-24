@@ -148,3 +148,25 @@ test('state lists every app in the catalogue, announced or not, and the history 
   assert.equal(dashboard.history({ scope: 'yksi', before: page.items[1].id }).items.length, 3);
   done();
 });
+
+test("a draft is kept for a day after its last change, and putting one clears the older ones", () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'dashboard-'));
+  let at = Date.parse('2026-11-24T10:00:00Z');
+  const now = () => new Date(at);
+  const store = openStore(path.join(dir, 'dashboard.db'), now);
+  const dashboard = createDashboard(store, { catalog, now });
+  dashboard.announce('atrium', fixture('atrium'));
+  const wall = fixture('atrium').settings.wall.default;
+  const [a, b] = ['A'.repeat(22), 'B'.repeat(22)];
+  assert.equal(dashboard.putDraft(a, 'atrium', 'wall', wall).ok, true);
+  at += 23 * 3_600_000;
+  assert.equal(dashboard.draft('atrium', a).key, 'wall');
+  at += 2 * 3_600_000;
+  assert.equal(dashboard.draft('atrium', a), null);
+  assert.ok(store.draft(a), 'still stored until the next draft');
+  dashboard.putDraft(b, 'atrium', 'wall', wall);
+  assert.equal(store.draft(a), null);
+  assert.equal(dashboard.draft('atrium', b).key, 'wall');
+  store.close();
+  rmSync(dir, { recursive: true });
+});

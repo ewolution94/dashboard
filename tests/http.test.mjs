@@ -12,6 +12,7 @@ import { openStore } from '../server/store.mjs';
 
 const catalog = JSON.parse(readFileSync(new URL('../server/catalog.json', import.meta.url), 'utf8'));
 const yksi = JSON.parse(readFileSync(new URL('../fixtures/manifests/yksi.json', import.meta.url), 'utf8'));
+const atrium = JSON.parse(readFileSync(new URL('../fixtures/manifests/atrium.json', import.meta.url), 'utf8'));
 
 /** The public port as server.mjs wires it (guard, then the page's API), and the internal port. */
 async function serve({ access = null, open = true } = {}) {
@@ -80,6 +81,42 @@ test('the page reads state, changes a value, sees a conflict, reverts, and pages
   assert.deepEqual([history.items.length, history.total, history.items[0].id], [1, 2, undo.revision.id]);
   assert.equal((await fetch(`${s.page}/api/history?scope=Bad!`)).status, 400);
   s.close();
+});
+
+test("a draft reaches the app's preview, never its values, and is gone once dropped", async (t) => {
+  const s = await serve();
+  t.after(() => s.close());
+  await write(`${s.internal}/v1/manifest/atrium`, atrium);
+  const id = 'a'.repeat(21) + 'Q';
+  const draftUrl = `${s.page}/api/drafts/${id}`;
+  const wall = structuredClone(atrium.settings.wall.default);
+  wall.narrow.heights.cantina = 470;
+  assert.equal((await write(draftUrl, { scope: 'atrium', key: 'wall', value: wall })).status, 200);
+  const got = await fetch(`${s.internal}/v1/draft/atrium/${id}`);
+  const body = await got.json();
+  assert.equal(got.status, 200);
+  assert.deepEqual([body.key, body.value.narrow.heights.cantina], ['wall', 470]);
+  // No revision, nothing for the app's values.
+  assert.deepEqual((await (await fetch(`${s.internal}/v1/config/atrium`)).json()).app, {});
+  assert.equal((await (await fetch(`${s.page}/api/history`)).json()).total, 0);
+  // Back to built-in is stored as the wall the app would fall back to.
+  await write(draftUrl, { scope: 'atrium', key: 'wall', value: null });
+  const back = (await (await fetch(`${s.internal}/v1/draft/atrium/${id}`)).json()).value;
+  assert.deepEqual([back.wide, back.narrow.heights], [atrium.settings.wall.default.wide, atrium.settings.wall.default.narrow.heights]);
+  // Checked like a value: a tile off the grid, an unknown key or app, the family, a malformed id.
+  const off = structuredClone(wall);
+  off.wide.web[Object.keys(off.wide.web)[0]] = [20, 0, 3, 1];
+  assert.equal((await write(draftUrl, { scope: 'atrium', key: 'wall', value: off })).status, 422);
+  assert.equal((await write(draftUrl, { scope: 'atrium', key: 'nope', value: 1 })).status, 404);
+  assert.equal((await write(draftUrl, { scope: 'family', key: 'lang', value: 'de' })).status, 404);
+  assert.equal((await write(`${s.page}/api/drafts/short`, { scope: 'atrium', key: 'wall', value: wall })).status, 404);
+  // Only that app gets it, and only on the internal port.
+  assert.equal((await fetch(`${s.internal}/v1/draft/yksi/${id}`)).status, 404);
+  assert.equal((await fetch(`${s.page}/v1/draft/atrium/${id}`)).status, 404);
+  // Writes need the page's origin like any other; then Apply or Discard drops it.
+  assert.equal((await fetch(draftUrl, { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: '{}' })).status, 403);
+  assert.equal((await fetch(draftUrl, { method: 'DELETE', headers: { 'content-type': 'application/json', 'sec-fetch-site': 'same-origin' }, body: '{}' })).status, 200);
+  assert.equal((await fetch(`${s.internal}/v1/draft/atrium/${id}`)).status, 404);
 });
 
 test('writes come only from the page’s own origin, and only as JSON', async () => {

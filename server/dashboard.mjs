@@ -5,6 +5,8 @@
 import { FAMILY, builtIn, check, checkManifest, isFamilyRef, resolve, specOf } from '../vendor/ewo/elements/config-core.js';
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+/** A draft the page hasn't touched for this long is gone: its preview says so. */
+const DRAFT_MS = 24 * 3_600_000;
 const fail = (status, error, extra = {}) => ({ ok: false, status, error, ...extra });
 
 /**
@@ -108,6 +110,34 @@ export function createDashboard(store, { catalog, ops = () => ({}), now = () => 
       }
       if (same(back, current?.value)) return { ok: true, revision: null };
       return { ok: true, revision: store.change(target.scope, target.key, current?.value, back, { reverts: id, by }) };
+    },
+
+    /**
+     * The page's draft of an app's value, for the app's preview (Atrium opens with ?draft=<id>).
+     * Checked like a value, and stored resolved: null (back to built-in) is the value the app would
+     * fall back to. It never reaches the app's values and leaves no revision.
+     */
+    putDraft(id, scope, key, value) {
+      if (scope === 'family') return fail(404, 'unknown-app');
+      const found = specFor(scope, key);
+      if (found.error) return fail(found.error === 'fixed' ? 422 : 404, found.error);
+      const next = value === null ? baseOf(scope, key, found) : check(found.spec, value);
+      if (next === undefined) return fail(422, 'invalid');
+      store.putDraft(id, scope, key, next, new Date(now().getTime() - DRAFT_MS).toISOString());
+      return { ok: true };
+    },
+
+    /** Applied or discarded: its preview says it's over. */
+    dropDraft(id) {
+      store.dropDraft(id);
+      return { ok: true };
+    },
+
+    /** GET /v1/draft/<slug>/<id>: the draft for that app's preview, or null (unknown, another app's, too old). */
+    draft(slug, id) {
+      const draft = store.draft(id);
+      if (!draft || draft.scope !== slug || now().getTime() - Date.parse(draft.updatedAt) > DRAFT_MS) return null;
+      return { key: draft.key, value: draft.value, at: draft.updatedAt };
     },
 
     history: (options) => store.history(options),

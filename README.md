@@ -31,10 +31,18 @@ the landing ◀─GET /v1/resolved/landing─ │              │
 ```
 
 Two listeners. The public one (`PORT`, 8080) serves the page and its API (`/api/state`,
-`/api/history`, `PUT /api/values/<scope>/<key>`, `POST /api/revert/<id>`); every request needs a
-valid Cloudflare Access token, and a change needs `Sec-Fetch-Site: same-origin` and a JSON body. The
-internal one (`INTERNAL_PORT`, 8081) is for the apps on the NAS's Docker network only: an app
-announces its manifest and polls its values with an ETag.
+`/api/history`, `PUT /api/values/<scope>/<key>`, `POST /api/revert/<id>`, `PUT` and `DELETE
+/api/drafts/<id>`); every request needs a valid Cloudflare Access token, and a change needs
+`Sec-Fetch-Site: same-origin` and a JSON body. The internal one (`INTERNAL_PORT`, 8081) is for the
+apps on the NAS's Docker network only: an app announces its manifest and polls its values with an
+ETag, and Atrium reads a draft for its preview (`GET /v1/draft/<slug>/<id>`).
+
+**Drafts.** The wall editor collects changes until Apply (`src/lib/drafts.svelte.ts`) and keeps a
+copy of the draft on the server under a random 128-bit id, replaced a moment after each change and
+dropped with Apply or Discard (a day untouched and it's gone too). A catalogue entry with `preview`
+(Atrium's `https://apps.ewolution.cloud/?draft={id}`) gets a "Preview on …" button in the Apply bar;
+the app shows the draft to its signed-in owner and follows each change. A draft is checked like a
+value but is never one: no revision, nothing reaches `/v1/config`.
 
 - `server/dashboard.mjs`: the rules. Manifests are checked with Folio's `config-core` (a bad
   setting is dropped and listed, the rest kept); a value equal to what the app gets anyway is stored

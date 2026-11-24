@@ -4,7 +4,8 @@
   Folio's <ewo-tile-grid>: a tile dropped on others makes room (they trade places, or move down),
   and the gaps close after every change. Changes collect in a draft until Apply saves them as one
   (lib/drafts); undo and redo step through the draft, Close gaps packs the tiles beside each other
-  too. Arranging the grids takes a pointer and room, so on a phone they're shown, not edited, and the
+  too. An app with a preview (Atrium) shows the draft before it's applied: the bar's Preview opens
+  it there, and it follows each change. Arranging the grids takes a pointer and room, so on a phone they're shown, not edited, and the
   Phone tab opens first.
 -->
 <script lang="ts">
@@ -69,6 +70,8 @@
   const redo = () => drafts.redo(app.slug, key);
   const apply = () => drafts.apply(app.slug, key);
   const discard = () => drafts.discard(app.slug, key);
+  /** The app's page with this draft (only the owner, signed in there, sees it). */
+  const previewUrl = $derived(app.preview && draft ? app.preview.replace('{id}', draft.id) : '');
 
   const mod = (event: KeyboardEvent) => (event.metaKey || event.ctrlKey) && !event.altKey;
 
@@ -209,6 +212,11 @@
         {drafts.stale(app.slug, key) ? t('wall.stale') : t('wall.notYet', { name: app.name })}
       </p>
       <span class="acts">
+        {#if previewUrl}
+          <ewo-button size="sm" variant="quiet" href={previewUrl} target="_blank" title={t('wall.previewHint', { name: app.name })} onclick={() => drafts.flush(app.slug, key)}
+            >{t('wall.preview', { name: app.name })} ↗</ewo-button
+          >
+        {/if}
         <ewo-button size="sm" variant="quiet" onclick={discard}>{t('wall.discard')}</ewo-button>
         <ewo-button size="sm" variant="primary" title="⌘S" onclick={apply}>{t('wall.apply')}</ewo-button>
       </span>

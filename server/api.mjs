@@ -5,15 +5,20 @@
 //   GET  /api/history?scope=&before=  revisions, newest first
 //   PUT  /api/values/<scope>/<key>    { value, since } — value null goes back to built-in
 //   POST /api/revert/<id>             puts back the value that revision replaced
+//   PUT  /api/drafts/<id>             { scope, key, value } — an unapplied value, for the app's preview
+//   DELETE /api/drafts/<id>           the draft was applied or discarded
 //
 // The apps' API, on the internal port (the `ewolution` network only, never published):
 //   PUT  /v1/manifest/<slug>          the app's ewo.config.json
 //   GET  /v1/config/<slug>            { family, app } with an ETag; 304 while nothing changed
 //   GET  /v1/resolved/<slug>          the values resolved here, for an app without a server
+//   GET  /v1/draft/<slug>/<id>        { key, value, at } of a draft, for the app's preview; 404 when gone
 
 const MAX_BODY = 256 * 1024;
 const SLUG = /^[a-z0-9][a-z0-9-]{0,39}$/;
 const KEY = /^[a-zA-Z][\w.-]{0,63}$/;
+/** 128 random bits, base64url: the page makes it, and only someone holding the link has it. */
+const DRAFT = /^[A-Za-z0-9_-]{22}$/;
 
 export function json(res, status, body, headers = {}) {
   res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers });
@@ -67,7 +72,16 @@ export function createPageApi(dashboard, { who = () => null } = {}) {
         if (!Number.isInteger(id) || id < 1) return json(res, 404, { error: 'not-found' });
         return answer(res, dashboard.revert(id, { by: await who(req) }));
       }
-      return json(res, parts[0] && ['state', 'history', 'values', 'revert'].includes(parts[0]) ? 405 : 404, { error: 'not-found' });
+      if (parts[0] === 'drafts' && parts.length === 2 && (method === 'PUT' || method === 'DELETE')) {
+        const id = parts[1];
+        if (!DRAFT.test(id)) return json(res, 404, { error: 'not-found' });
+        if (method === 'DELETE') return answer(res, dashboard.dropDraft(id));
+        const body = await readJson(req);
+        if (!body || typeof body !== 'object' || !('value' in body)) return json(res, 400, { error: 'no-value' });
+        if (typeof body.scope !== 'string' || !SLUG.test(body.scope) || typeof body.key !== 'string' || !KEY.test(body.key)) return json(res, 404, { error: 'not-found' });
+        return answer(res, dashboard.putDraft(id, body.scope, body.key, body.value));
+      }
+      return json(res, parts[0] && ['state', 'history', 'values', 'revert', 'drafts'].includes(parts[0]) ? 405 : 404, { error: 'not-found' });
     } catch (error) {
       if (error.status) return json(res, error.status, { error: error.message });
       throw error;
@@ -79,6 +93,12 @@ export function createPageApi(dashboard, { who = () => null } = {}) {
 export function createAppApi(dashboard) {
   return async function api(req, res) {
     const { pathname } = new URL(req.url, 'http://localhost');
+    const d = pathname.match(/^\/v1\/draft\/([^/]+)\/([^/]+)$/);
+    if (d) {
+      if (req.method !== 'GET') return json(res, 405, { error: 'method' });
+      const draft = SLUG.test(d[1]) && DRAFT.test(d[2]) ? dashboard.draft(d[1], d[2]) : null;
+      return draft ? json(res, 200, draft) : json(res, 404, { error: 'no-draft' });
+    }
     const m = pathname.match(/^\/v1\/(manifest|config|resolved)\/([^/]+)$/);
     if (!m) return false;
     const [, what, slug] = m;

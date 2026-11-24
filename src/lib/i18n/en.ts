@@ -121,6 +121,8 @@ export const en = {
   'wall.stale': 'It was changed elsewhere meanwhile: applying replaces that.',
   'wall.apply': 'Apply changes',
   'wall.discard': 'Discard',
+  'wall.preview': 'Preview on {name}',
+  'wall.previewHint': 'Opens {name} with this draft, for you alone once signed in there. It follows each change until you apply or discard.',
   'wall.tidy': 'Close gaps',
   'wall.tidyHint': 'Moves tiles up and into the gaps beside other tiles, at this width',
   'wall.phoneHint': 'One column on a phone: the tiles in this order, each at its own height in pixels ({base} unless it says otherwise).',

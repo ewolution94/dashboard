@@ -89,6 +89,12 @@ jobs:
             if (cross.status !== 403) throw new Error('a write from another site');
             const state = await (await fetch('$base/api/state')).json();
             if (!state.apps.some((app) => app.slug === 'yksi' && app.manifest)) throw new Error('state');
+            const id = 'S'.repeat(22);
+            if ((await put('$base/api/drafts/' + id, { scope: 'yksi', key: 'target', value: 0 })).status !== 200) throw new Error('draft');
+            const draft = await fetch('$apps/v1/draft/yksi/' + id);
+            if (draft.status !== 200 || (await draft.json()).value !== 0) throw new Error('the draft on the apps port');
+            if ((await fetch('$apps/v1/config/yksi')).status !== 200 || (await (await fetch('$apps/v1/config/yksi')).json()).app.target !== 200) throw new Error('a draft is no value');
+            if ((await put('$base/api/drafts/' + id, {}, 'DELETE')).status !== 200 || (await fetch('$apps/v1/draft/yksi/' + id)).status !== 404) throw new Error('a dropped draft');
             console.log('config channel ok');
           "
           test -f "$DASHBOARD_DATA/dashboard.db"

@@ -1,6 +1,7 @@
 // Dashboard's state, in one SQLite file on /data: each app's manifest as it last announced it, the
 // values set here (the family's and each app's), and every change as a revision. Values start empty:
-// nothing set means every app runs on its built-in defaults.
+// nothing set means every app runs on its built-in defaults. A draft is a value the page hasn't
+// applied yet, kept for the app's preview (Atrium's ?draft=); it never reaches the app's values.
 
 import { randomBytes } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
@@ -35,6 +36,13 @@ const SCHEMA = `
     by TEXT
   );
   CREATE INDEX IF NOT EXISTS revisions_scope ON revisions (scope, id);
+  CREATE TABLE IF NOT EXISTS drafts (
+    id TEXT PRIMARY KEY,             -- random, made by the page: the preview link's ?draft=
+    scope TEXT NOT NULL,
+    key TEXT NOT NULL,
+    value TEXT NOT NULL,             -- JSON, as checked
+    updated_at TEXT NOT NULL
+  );
 `;
 
 const parse = (text) => (text == null ? null : JSON.parse(text));
@@ -82,6 +90,12 @@ export function openStore(file, now = () => new Date()) {
     lastFor: db.prepare("SELECT MAX(id) AS id FROM revisions WHERE scope IN ('family', ?)"),
     history: db.prepare('SELECT * FROM revisions WHERE (:scope IS NULL OR scope = :scope) AND id < :before ORDER BY id DESC LIMIT :limit'),
     count: db.prepare('SELECT COUNT(*) AS n FROM revisions WHERE (:scope IS NULL OR scope = :scope)'),
+    putDraft: db.prepare(
+      'INSERT INTO drafts (id, scope, key, value, updated_at) VALUES (:id, :scope, :key, :value, :at) ON CONFLICT (id) DO UPDATE SET scope = excluded.scope, key = excluded.key, value = excluded.value, updated_at = excluded.updated_at',
+    ),
+    draft: db.prepare('SELECT * FROM drafts WHERE id = ?'),
+    dropDraft: db.prepare('DELETE FROM drafts WHERE id = ?'),
+    pruneDrafts: db.prepare('DELETE FROM drafts WHERE updated_at < ?'),
   };
 
   const objectOf = (rows) => Object.fromEntries(rows.map((r) => [r.key, JSON.parse(r.value)]));
@@ -137,6 +151,16 @@ export function openStore(file, now = () => new Date()) {
     history({ scope = null, before = Number.MAX_SAFE_INTEGER, limit = 100 } = {}) {
       return { items: q.history.all({ scope, before, limit }).map(toRevision), total: q.count.get({ scope }).n };
     },
+    /** A draft, kept or replaced whole; drafts not touched since `before` (an ISO time) go. */
+    putDraft(id, scope, key, value, before) {
+      q.pruneDrafts.run(before);
+      q.putDraft.run({ id, scope, key, value: JSON.stringify(value), at: now().toISOString() });
+    },
+    draft(id) {
+      const r = q.draft.get(id);
+      return r ? { id: r.id, scope: r.scope, key: r.key, value: JSON.parse(r.value), updatedAt: r.updated_at } : null;
+    },
+    dropDraft: (id) => q.dropDraft.run(id).changes > 0,
     ping: () => db.prepare('SELECT 1 AS ok').get().ok === 1,
     close: () => db.close(),
   };

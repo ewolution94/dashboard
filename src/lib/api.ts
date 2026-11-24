@@ -9,6 +9,8 @@ export interface AppInfo {
   host: string;
   group: string;
   repo?: string;
+  /** Where the app shows a draft before it's applied, with `{id}` for the draft's (Atrium's ?draft=). */
+  preview?: string;
   manifest?: Manifest;
   problems?: string[];
   announcedAt?: string;
@@ -73,3 +75,9 @@ export const putValue = (scope: string, key: string, value: Json | null, since: 
   call<{ ok: true; revision: Revision | null }>(`/api/values/${encodeURIComponent(scope)}/${encodeURIComponent(key)}`, { method: 'PUT', body: JSON.stringify({ value, since }) });
 
 export const revert = (id: number) => call<{ ok: true; revision: Revision | null }>(`/api/revert/${id}`, { method: 'POST', body: '{}' });
+
+/** A draft for the app's preview: replaced whole each time, gone with dropDraft. */
+export const putDraft = (id: string, scope: string, key: string, value: Json | null) =>
+  call<{ ok: true }>(`/api/drafts/${id}`, { method: 'PUT', body: JSON.stringify({ scope, key, value }) });
+
+export const dropDraft = (id: string) => call<{ ok: true }>(`/api/drafts/${id}`, { method: 'DELETE', body: '{}' });

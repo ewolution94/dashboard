@@ -95,7 +95,8 @@
       "slug": "atrium",
       "name": "Atrium",
       "host": "apps.ewolution.cloud",
-      "group": "web"
+      "group": "web",
+      "preview": "https://apps.ewolution.cloud/?draft={id}"
     },
     {
       "slug": "tcgsl",

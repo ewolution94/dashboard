@@ -123,6 +123,8 @@ export const de: Record<MessageKey, string> = {
   'wall.stale': 'Inzwischen woanders geändert: Übernehmen ersetzt das.',
   'wall.apply': 'Änderungen übernehmen',
   'wall.discard': 'Verwerfen',
+  'wall.preview': 'Vorschau auf {name}',
+  'wall.previewHint': 'Öffnet {name} mit diesem Entwurf, nur für dich, wenn du dort angemeldet bist. Er folgt jeder Änderung, bis du übernimmst oder verwirfst.',
   'wall.tidy': 'Lücken schließen',
   'wall.tidyHint': 'Rückt Kacheln nach oben und in die Lücken neben anderen Kacheln, in dieser Breite',
   'wall.phoneHint': 'Eine Spalte am Telefon: die Kacheln in dieser Reihenfolge, jede in ihrer Höhe in Pixeln ({base}, wenn nichts anderes dasteht).',
