@@ -105,7 +105,7 @@ function browserName() {
 function pagePath() {
   return location.pathname
     .split('/')
-    .map((part) => (part.length >= 16 && /^[\w~.-]+$/.test(part) && /\d/.test(part) ? '…' : part))
+    .map((part) => (part.length >= 16 && /^[\w~.%-]+$/.test(part) ? '…' : part))
     .join('/')
     .slice(0, 200);
 }

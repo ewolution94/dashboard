@@ -52,14 +52,15 @@ const word = (value) => clip(value, LIMITS.field).replace(/[\r\n\t]+/g, ' ');
 
 /**
  * A path as the page sent it, without its query or hash, and with anything that looks like a key
- * (a long random segment: Linea's edit links, Wichtle's invites) replaced, so no capability is kept.
+ * (any segment of 16 or more such characters: Linea's edit links, Continuum's invites, whether or
+ * not the key happens to hold a digit) replaced, so no capability is kept; a long plain word goes too.
  */
 export function cleanPath(value) {
   const path = clip(value, 1000).split(/[?#]/)[0];
   if (!path.startsWith('/')) return '/';
   return path
     .split('/')
-    .map((part) => (part.length >= 16 && /^[\w~.-]+$/.test(part) && /\d/.test(part) ? '…' : part))
+    .map((part) => (part.length >= 16 && /^[\w~.%-]+$/.test(part) ? '…' : part))
     .join('/')
     .slice(0, LIMITS.path);
 }

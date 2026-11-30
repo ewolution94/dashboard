@@ -60,6 +60,8 @@ test('the intake refuses what it should, and drops a bot’s report quietly', (t
 test('a path keeps no key, query or hash', () => {
   assert.equal(cleanPath('/e/k3yABCDEFGHIJ0123456789?x=1#y'), '/e/…');
   assert.equal(cleanPath('/table/settings'), '/table/settings');
+  assert.equal(cleanPath('/i/abcdefghijklmnopQRSTuv'), '/i/…', 'a key without a digit');
+  assert.equal(cleanPath('/reset/' + 'x'.repeat(64)), '/reset/…');
   assert.equal(cleanPath('javascript:alert(1)'), '/');
 });
 
