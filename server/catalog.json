@@ -129,6 +129,12 @@
       "group": "web"
     },
     {
+      "slug": "continuum",
+      "name": "Continuum",
+      "host": "continuum.ewolution.cloud",
+      "group": "web"
+    },
+    {
       "slug": "aale-spiele",
       "name": "Aale Spiele",
       "host": "aale-spiele.ewolution.cloud",
