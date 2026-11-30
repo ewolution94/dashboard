@@ -129,6 +129,12 @@
       "group": "web"
     },
     {
+      "slug": "wichtle",
+      "name": "Wichtle",
+      "host": "wichtle.ewolution.cloud",
+      "group": "web"
+    },
+    {
       "slug": "continuum",
       "name": "Continuum",
       "host": "continuum.ewolution.cloud",
@@ -216,6 +222,12 @@
       "slug": "encore",
       "name": "Encore",
       "host": "encore.ewolution.cloud",
+      "group": "private"
+    },
+    {
+      "slug": "werkling",
+      "name": "Werkling",
+      "host": "werkling.ewolution.cloud",
       "group": "private"
     },
     {
