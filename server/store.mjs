@@ -102,6 +102,8 @@ export function openStore(file, now = () => new Date()) {
 
   return {
     instance,
+    /** The connection itself, for a module with tables of its own (feedback.mjs). */
+    db,
     apps: () =>
       q.apps.all().map((r) => ({ slug: r.slug, manifest: JSON.parse(r.manifest), version: r.version, problems: JSON.parse(r.problems), announcedAt: r.announced_at })),
     app(slug) {

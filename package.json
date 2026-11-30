@@ -11,7 +11,7 @@
   "scripts": {
     "dev": "vite",
     "mock": "DASHBOARD_MOCK=1 vite",
-    "build": "vite build",
+    "build": "vite build && vite build -c vite.widget.config.ts",
     "start": "node server/server.mjs",
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "test": "node --test tests/*.test.mjs",

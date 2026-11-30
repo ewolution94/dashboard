@@ -1,4 +1,5 @@
-import { readFileSync, rmSync, mkdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync, rmSync, mkdirSync } from 'node:fs';
 import { defineConfig, type Plugin } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 // @ts-expect-error: plain .mjs modules shared with the production server
@@ -8,7 +9,9 @@ import { createDashboard } from './server/dashboard.mjs';
 // @ts-expect-error: as above
 import { openStore } from './server/store.mjs';
 // @ts-expect-error: as above
-import { opsFixture, seedMock } from './server/mock.mjs';
+import { createFeedback } from './server/feedback.mjs';
+// @ts-expect-error: as above
+import { opsFixture, seedFeedback, seedMock } from './server/mock.mjs';
 
 // The dev server answers /api (the page's API) and /v1 (the apps' API, on its own port in
 // production) with the same code as production. `npm run dev` keeps its database in .dev/data, empty
@@ -23,9 +26,19 @@ function dashboardRoutes(): Plugin {
     if (mock) rmSync(dir, { recursive: true, force: true });
     mkdirSync(dir, { recursive: true });
     const catalog = JSON.parse(readFileSync(new URL('./server/catalog.json', import.meta.url), 'utf8'));
-    const dashboard = createDashboard(openStore(`${dir}/dashboard.db`), { catalog, ops: mock ? opsFixture : () => ({}) });
+    const store = openStore(`${dir}/dashboard.db`);
+    const dashboard = createDashboard(store, { catalog, ops: mock ? opsFixture : () => ({}) });
+    const feedback = createFeedback(store.db, { known: (slug: string) => catalog.apps.some((a: { slug: string }) => a.slug === slug) });
     if (mock) seedMock(dashboard, { examples: process.env.DASHBOARD_EXAMPLES !== '0' });
-    routes = [createPageApi(dashboard, { who: () => 'dev@localhost' }), createAppApi(dashboard)];
+    if (mock && process.env.DASHBOARD_EXAMPLES !== '0') seedFeedback(feedback);
+    // The widget as `npm run build` last made it (dist/widget/feedback.js), for /v1/feedback.js.
+    const widget = () => {
+      const file = new URL('./dist/widget/feedback.js', import.meta.url);
+      if (!existsSync(file)) return null;
+      const body = readFileSync(file);
+      return { body, etag: `"${createHash('sha256').update(body).digest('base64url').slice(0, 16)}"` };
+    };
+    routes = [createPageApi(dashboard, { who: () => 'dev@localhost', feedback }), createAppApi(dashboard, { feedback, widget })];
     return routes;
   };
   const middleware = async (req: any, res: any, next: (error?: unknown) => void) => {

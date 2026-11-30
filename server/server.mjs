@@ -8,6 +8,7 @@
 //
 // The environment variables are in the README.
 
+import { createHash } from 'node:crypto';
 import http from 'node:http';
 import { createReadStream, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
@@ -17,6 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { createAccess } from './access.mjs';
 import { createAppApi, createPageApi, json } from './api.mjs';
 import { createDashboard } from './dashboard.mjs';
+import { createFeedback } from './feedback.mjs';
 import { createGuard } from './guard.mjs';
 import { EVERY_MS, RETRY_MS, createManifestReader, manifestSources } from './manifests.mjs';
 import { openStore } from './store.mjs';
@@ -88,9 +90,25 @@ const access = createAccess({ team: env.DASHBOARD_ACCESS_TEAM, aud: env.DASHBOAR
 const open = env.DASHBOARD_OPEN === '1';
 if (!access) console.warn(open ? 'Cloudflare Access is not checked (DASHBOARD_OPEN=1).' : 'Cloudflare Access is not set up (DASHBOARD_ACCESS_TEAM, DASHBOARD_ACCESS_AUD): refusing every request but /healthz.');
 const guard = createGuard({ access, open });
+// Feedback from the apps' visitors: only apps in the catalogue may relay it (plans/feedback.md).
+const feedback = createFeedback(store.db, { known: (slug) => catalog.apps.some((a) => a.slug === slug) });
+feedback.prune();
+// The feedback button's script, built beside the page (widget/feedback.ts) and relayed by every
+// app's /_f.js; read once, it never changes while the container runs.
+let widgetScript;
+function widget() {
+  if (widgetScript !== undefined) return widgetScript;
+  try {
+    const body = readFileSync(path.join(DIST, 'widget', 'feedback.js'));
+    widgetScript = { body, etag: `"${createHash('sha256').update(body).digest('base64url').slice(0, 16)}"` };
+  } catch {
+    widgetScript = null;
+  }
+  return widgetScript;
+}
 const signedIn = new WeakMap();
-const pageApi = createPageApi(dashboard, { who: (req) => signedIn.get(req) ?? null });
-const appApi = createAppApi(dashboard);
+const pageApi = createPageApi(dashboard, { who: (req) => signedIn.get(req) ?? null, feedback });
+const appApi = createAppApi(dashboard, { feedback, widget });
 const compressed = new Map();
 
 async function resolveFile(pathname) {
@@ -173,7 +191,7 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-// The apps' side: nothing but the config channel and a health check.
+// The apps' side: the config channel, feedback relayed from their visitors, and a health check.
 const internal = http.createServer(async (req, res) => {
   try {
     if (req.url === '/healthz') return res.writeHead(200, { 'content-type': 'text/plain' }).end('ok');
@@ -208,6 +226,12 @@ function scheduleSnapshot() {
   if (next <= new Date()) next.setDate(next.getDate() + 1);
   nightly = setTimeout(() => {
     snapshot();
+    try {
+      const gone = feedback.prune();
+      if (gone) console.log(`feedback: ${gone} closed items past 180 days removed`);
+    } catch (err) {
+      console.error(`feedback prune: ${err.message}`);
+    }
     scheduleSnapshot();
   }, next.getTime() - Date.now());
   nightly.unref();

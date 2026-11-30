@@ -31,6 +31,38 @@ export interface State {
   revs: Record<string, Record<string, number>>;
   rev: number;
   ops: Record<string, Ops>;
+  /** Feedback items by status (only the top-level ones: a merged report counts with its item). */
+  feedback?: FeedbackCounts;
+}
+
+export type FeedbackKind = 'bug' | 'idea';
+export type FeedbackStatus = 'new' | 'planned' | 'done' | 'wont';
+export type FeedbackCounts = Record<FeedbackStatus, number>;
+
+export interface FeedbackReport {
+  id: number;
+  at: string;
+  app: string;
+  kind: FeedbackKind;
+  text: string;
+  contact: string | null;
+  context: { path: string; viewport: string; lang: string; theme: string; browser: string; errors?: string[] };
+}
+
+/** A report and those merged into it: its own first. */
+export interface FeedbackItem {
+  id: number;
+  app: string;
+  kind: FeedbackKind;
+  status: FeedbackStatus;
+  note: string;
+  at: string;
+  /** The newest report's time. */
+  last: string;
+  updatedAt: string;
+  closedAt: string | null;
+  apps: string[];
+  reports: FeedbackReport[];
 }
 
 export interface Revision {
@@ -79,5 +111,16 @@ export const revert = (id: number) => call<{ ok: true; revision: Revision | null
 /** A draft for the app's preview: replaced whole each time, gone with dropDraft. */
 export const putDraft = (id: string, scope: string, key: string, value: Json | null) =>
   call<{ ok: true }>(`/api/drafts/${id}`, { method: 'PUT', body: JSON.stringify({ scope, key, value }) });
+
+export const getFeedback = () => call<{ items: FeedbackItem[]; counts: FeedbackCounts }>('/api/feedback');
+
+export const updateFeedback = (id: number, change: { status?: FeedbackStatus; kind?: FeedbackKind; note?: string }) =>
+  call<{ ok: true }>(`/api/feedback/${id}`, { method: 'PATCH', body: JSON.stringify(change) });
+
+export const mergeFeedback = (id: number, into: number) => call<{ ok: true }>(`/api/feedback/${id}/merge`, { method: 'POST', body: JSON.stringify({ into }) });
+
+export const splitFeedback = (id: number) => call<{ ok: true }>(`/api/feedback/${id}/split`, { method: 'POST', body: '{}' });
+
+export const deleteFeedback = (id: number) => call<{ ok: true }>(`/api/feedback/${id}`, { method: 'DELETE', body: '{}' });
 
 export const dropDraft = (id: string) => call<{ ok: true }>(`/api/drafts/${id}`, { method: 'DELETE', body: '{}' });

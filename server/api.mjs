@@ -7,12 +7,19 @@
 //   POST /api/revert/<id>             puts back the value that revision replaced
 //   PUT  /api/drafts/<id>             { scope, key, value } — an unapplied value, for the app's preview
 //   DELETE /api/drafts/<id>           the draft was applied or discarded
+//   GET  /api/feedback                every feedback item with its reports, and the counts by status
+//   PATCH /api/feedback/<id>          { status?, kind?, note? }
+//   POST /api/feedback/<id>/merge     { into } — its reports become the other item's
+//   POST /api/feedback/<id>/split     a merged report back out as an item of its own
+//   DELETE /api/feedback/<id>         an item and its reports, gone (spam, a test)
 //
 // The apps' API, on the internal port (the `ewolution` network only, never published):
 //   PUT  /v1/manifest/<slug>          the app's ewo.config.json
 //   GET  /v1/config/<slug>            { family, app } with an ETag; 304 while nothing changed
 //   GET  /v1/resolved/<slug>          the values resolved here, for an app without a server
 //   GET  /v1/draft/<slug>/<id>        { key, value, at } of a draft, for the app's preview; 404 when gone
+//   POST /v1/feedback                 a visitor's report, relayed by the app's /_f (X-Site, X-Client)
+//   GET  /v1/feedback.js              the feedback button's script, relayed by the app's /_f.js
 
 const MAX_BODY = 256 * 1024;
 const SLUG = /^[a-z0-9][a-z0-9-]{0,39}$/;
@@ -26,12 +33,12 @@ export function json(res, status, body, headers = {}) {
   return true;
 }
 
-export async function readJson(req) {
+export async function readJson(req, max = MAX_BODY) {
   let size = 0;
   const chunks = [];
   for await (const chunk of req) {
     size += chunk.length;
-    if (size > MAX_BODY) throw Object.assign(new Error('too-large'), { status: 413 });
+    if (size > max) throw Object.assign(new Error('too-large'), { status: 413 });
     chunks.push(chunk);
   }
   try {
@@ -44,14 +51,29 @@ export async function readJson(req) {
 const answer = (res, result, ok = (r) => r) => (result.ok ? json(res, 200, ok(result)) : json(res, result.status, { error: result.error, ...(result.problems && { problems: result.problems }), ...('current' in result && { current: result.current, rev: result.rev }) }));
 
 /** The page's API. `who(req)` names the signed-in person for the history. */
-export function createPageApi(dashboard, { who = () => null } = {}) {
+export function createPageApi(dashboard, { who = () => null, feedback = null } = {}) {
   return async function api(req, res) {
     const { pathname, searchParams } = new URL(req.url, 'http://localhost');
     if (!pathname.startsWith('/api/')) return false;
     const parts = pathname.split('/').filter(Boolean).slice(1).map(decodeURIComponent);
     const method = req.method;
     try {
-      if (parts[0] === 'state' && parts.length === 1 && method === 'GET') return json(res, 200, dashboard.state());
+      if (parts[0] === 'state' && parts.length === 1 && method === 'GET') return json(res, 200, { ...dashboard.state(), ...(feedback && { feedback: feedback.counts() }) });
+      if (parts[0] === 'feedback' && feedback) {
+        if (parts.length === 1 && method === 'GET') return json(res, 200, { items: feedback.list(), counts: feedback.counts() });
+        const id = Number(parts[1]);
+        if (!Number.isInteger(id) || id < 1 || parts.length > 3) return json(res, 404, { error: 'not-found' });
+        if (parts.length === 2 && method === 'PATCH') return answer(res, feedback.update(id, await readJson(req)));
+        if (parts.length === 2 && method === 'DELETE') return answer(res, feedback.remove(id));
+        if (parts[2] === 'split' && method === 'POST') return answer(res, feedback.split(id));
+        if (parts[2] === 'merge' && method === 'POST') {
+          const body = await readJson(req);
+          const into = Number(body?.into);
+          if (!Number.isInteger(into) || into < 1) return json(res, 400, { error: 'no-target' });
+          return answer(res, feedback.merge(id, into));
+        }
+        return json(res, 405, { error: 'method' });
+      }
       if (parts[0] === 'history' && parts.length === 1 && method === 'GET') {
         const scope = searchParams.get('scope');
         const before = Number(searchParams.get('before') ?? '') || undefined;
@@ -81,7 +103,7 @@ export function createPageApi(dashboard, { who = () => null } = {}) {
         if (typeof body.scope !== 'string' || !SLUG.test(body.scope) || typeof body.key !== 'string' || !KEY.test(body.key)) return json(res, 404, { error: 'not-found' });
         return answer(res, dashboard.putDraft(id, body.scope, body.key, body.value));
       }
-      return json(res, parts[0] && ['state', 'history', 'values', 'revert', 'drafts'].includes(parts[0]) ? 405 : 404, { error: 'not-found' });
+      return json(res, parts[0] && ['state', 'history', 'values', 'revert', 'drafts', 'feedback'].includes(parts[0]) ? 405 : 404, { error: 'not-found' });
     } catch (error) {
       if (error.status) return json(res, error.status, { error: error.message });
       throw error;
@@ -90,9 +112,38 @@ export function createPageApi(dashboard, { who = () => null } = {}) {
 }
 
 /** The apps' API, for the internal port. */
-export function createAppApi(dashboard) {
+/** Feedback bodies are small: text, a way to reach the sender, a few context fields. */
+const FEEDBACK_BODY = 16 * 1024;
+
+/**
+ * The apps' API, for the internal port. `widget()` gives the feedback button's script as
+ * `{ body, etag }`, or null before it's built.
+ */
+export function createAppApi(dashboard, { feedback = null, widget = () => null } = {}) {
   return async function api(req, res) {
     const { pathname } = new URL(req.url, 'http://localhost');
+    if (pathname === '/v1/feedback.js' && feedback) {
+      if (req.method !== 'GET' && req.method !== 'HEAD') return json(res, 405, { error: 'method' });
+      const script = widget();
+      if (!script) return json(res, 404, { error: 'not-built' });
+      const headers = { etag: script.etag, 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff' };
+      if (req.headers['if-none-match'] === script.etag) return res.writeHead(304, headers).end(), true;
+      res.writeHead(200, { ...headers, 'content-type': 'text/javascript; charset=utf-8', 'content-length': script.body.length });
+      res.end(req.method === 'HEAD' ? undefined : script.body);
+      return true;
+    }
+    if (pathname === '/v1/feedback' && feedback) {
+      if (req.method !== 'POST') return json(res, 405, { error: 'method' });
+      const slug = String(req.headers['x-site'] ?? '');
+      if (!SLUG.test(slug)) return json(res, 400, { error: 'no-site' });
+      try {
+        const result = feedback.intake(slug, await readJson(req, FEEDBACK_BODY), { client: String(req.headers['x-client'] ?? '') });
+        return result.ok ? json(res, 201, { ok: true }) : json(res, result.status, { error: result.error });
+      } catch (error) {
+        if (error.status) return json(res, error.status, { error: error.message });
+        throw error;
+      }
+    }
     const d = pathname.match(/^\/v1\/draft\/([^/]+)\/([^/]+)$/);
     if (d) {
       if (req.method !== 'GET') return json(res, 405, { error: 'method' });

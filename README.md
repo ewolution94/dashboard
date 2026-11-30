@@ -65,6 +65,23 @@ value but is never one: no revision, nothing reaches `/v1/config`.
   shows its change at once, the change goes out one request per setting at a time (the latest
   kept), and a refusal puts the server's value back with a toast.
 
+## Feedback
+
+The Feedback page (`/feedback`) lists the bugs and ideas people send from the feedback button in the
+apps (`plans/feedback.md` in the workspace). The button is `<ewo-feedback>`, built from
+`widget/feedback.ts` (Folio's `<ewo-sheet>` inside) into `dist/widget/feedback.js` by `npm run build`.
+Every app relays two things on its own origin, so no app's CSP changes and no app vendors anything new:
+
+- `GET /_f.js` → `GET /v1/feedback.js` on the apps' port: the script, with an ETag and `no-cache`.
+- `POST /_f` → `POST /v1/feedback` with `X-Site: <slug>` and `X-Client: <a salted hash of the IP>`;
+  the app caps the body and rate-limits too. The recipe is the workspace's `add-feedback` skill.
+
+The intake takes only catalogue apps, 16 KB bodies, five reports per sender in ten minutes, 200 per
+app and 1,000 in all per day, and drops a report whose hidden field is filled. It keeps the text, an
+optional way to reach the sender and the page's context (path without keys or query, viewport,
+language, theme, a coarse browser name, recent script errors); never an IP or user agent. Closed
+items go 180 days after they were closed. Feedback isn't in the nightly snapshot.
+
 ## Run it
 
 ```bash

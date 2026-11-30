@@ -1,0 +1,381 @@
+// <ewo-feedback>: the feedback button every app puts in its settings (plans/feedback.md in the
+// workspace). Dashboard builds this file into dist/widget/feedback.js and serves it on its apps' port;
+// each app relays it as /_f.js and relays the report the visitor sends to /_f, both on the app's own
+// origin, so no CSP changes. One script for every app: a change here reaches them all with
+// Dashboard's next deploy, without vendoring Folio into each.
+//
+// It brings Folio's <ewo-sheet> (the iOS and focus fixes) and is styled by the page's own --ewo-*
+// tokens, so it looks like the app it's in. Styles are constructed sheets, never <style> or style="":
+// the strictest CSPs in the family allow no inline style. Every element is defined only if the page
+// hasn't already (an app with its own Folio keeps its own <ewo-sheet>).
+//
+//   <ewo-feedback></ewo-feedback>                 a settings row: "Feedback", a hint, the button
+//   <ewo-feedback variant="button"></ewo-feedback>  just the button (a footer, a menu)
+//   document.querySelector('ewo-feedback').show()   from an app's own control
+//
+// If /_f.js doesn't load (Dashboard is down), the element stays undefined and shows nothing.
+
+import { EwoElement, css, define, effectiveTheme, onPageLanguage, pageLanguage } from '../vendor/ewo/elements/base.js';
+import '../vendor/ewo/elements/sheet.js';
+import type { EwoSheet } from '../vendor/ewo/elements/sheet.js';
+
+type Kind = 'bug' | 'idea';
+
+const WORDS = {
+  en: {
+    name: 'Feedback',
+    hint: 'Found a bug, or have an idea?',
+    open: 'Send feedback',
+    heading: 'Send feedback',
+    what: 'What is it?',
+    bug: 'Something’s wrong',
+    idea: 'An idea',
+    textBug: 'What happened?',
+    textIdea: 'What’s your idea?',
+    placeBug: 'What did you do, what did you expect, and what happened instead?',
+    placeIdea: 'What would make this better for you?',
+    contact: 'Your name or how to reach you',
+    optional: 'optional',
+    fine: 'Sent along with it: this page’s address, the screen size, language, theme, browser and any recent errors on the page. Nothing else.',
+    cancel: 'Cancel',
+    send: 'Send',
+    sending: 'Sending…',
+    thanks: 'Thank you!',
+    thanksBody: 'It’s on its way.',
+    close: 'Close',
+    slow: 'That’s a lot at once. Try again in a few minutes.',
+    failed: 'That didn’t go through. Your text is kept: try again in a moment.',
+    offline: 'You’re offline. Your text is kept: send it when you’re back online.',
+  },
+  de: {
+    name: 'Feedback',
+    hint: 'Einen Fehler gefunden oder eine Idee?',
+    open: 'Feedback senden',
+    heading: 'Feedback senden',
+    what: 'Worum geht es?',
+    bug: 'Etwas stimmt nicht',
+    idea: 'Eine Idee',
+    textBug: 'Was ist passiert?',
+    textIdea: 'Was ist deine Idee?',
+    placeBug: 'Was hast du gemacht, was hast du erwartet, und was ist stattdessen passiert?',
+    placeIdea: 'Was würde es für dich besser machen?',
+    contact: 'Dein Name oder wie man dich erreicht',
+    optional: 'optional',
+    fine: 'Mitgesendet werden: die Adresse dieser Seite, Bildschirmgröße, Sprache, Design, Browser und Fehler, die gerade auf der Seite aufgetreten sind. Sonst nichts.',
+    cancel: 'Abbrechen',
+    send: 'Senden',
+    sending: 'Wird gesendet …',
+    thanks: 'Danke!',
+    thanksBody: 'Ist unterwegs.',
+    close: 'Schließen',
+    slow: 'Das sind viele auf einmal. Versuch es in ein paar Minuten noch mal.',
+    failed: 'Das hat nicht geklappt. Dein Text bleibt: versuch es gleich noch mal.',
+    offline: 'Du bist offline. Dein Text bleibt: schick ihn, wenn du wieder online bist.',
+  },
+};
+type Words = typeof WORDS.en;
+
+// The page's last few script errors, for a bug report: the message and the file's name and line.
+const errors: string[] = [];
+const keep = (line: string) => {
+  if (!line) return;
+  errors.push(line.slice(0, 300));
+  if (errors.length > 5) errors.shift();
+};
+addEventListener('error', (e) => {
+  const file = e.filename ? ` (${e.filename.split('/').pop()}:${e.lineno})` : '';
+  keep(`${e.message || String(e.error)}${file}`);
+});
+addEventListener('unhandledrejection', (e) => keep(`Unhandled: ${e.reason instanceof Error ? e.reason.message : String(e.reason)}`));
+
+/** "Safari 18 · iOS": enough to reproduce a bug, too coarse to tell people apart. */
+function browserName() {
+  const ua = navigator.userAgent;
+  const os = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'iOS' : /Android/.test(ua) ? 'Android' : /Mac OS X/.test(ua) ? 'macOS' : /Windows/.test(ua) ? 'Windows' : /Linux|CrOS/.test(ua) ? 'Linux' : 'other';
+  const found = [
+    ['Edge', /Edg(?:A|iOS)?\/(\d+)/],
+    ['Firefox', /(?:Firefox|FxiOS)\/(\d+)/],
+    ['Chrome', /(?:CriOS|Chrome)\/(\d+)/],
+    ['Safari', /Version\/(\d+).*Safari/],
+  ].find(([, re]) => (re as RegExp).test(ua)) as [string, RegExp] | undefined;
+  return `${found ? `${found[0]} ${ua.match(found[1])?.[1]}` : 'Browser'} · ${os}`;
+}
+
+/** The path without query or hash, a long random segment (an edit link's key) left out. */
+function pagePath() {
+  return location.pathname
+    .split('/')
+    .map((part) => (part.length >= 16 && /^[\w~.-]+$/.test(part) && /\d/.test(part) ? '…' : part))
+    .join('/')
+    .slice(0, 200);
+}
+
+const DRAFT = 'ewo-feedback:draft';
+const read = (): { kind?: Kind; text?: string; contact?: string } => {
+  try {
+    return JSON.parse(sessionStorage.getItem(DRAFT) ?? '{}');
+  } catch {
+    return {};
+  }
+};
+const save = (draft: { kind: Kind; text: string; contact: string } | null) => {
+  try {
+    if (draft) sessionStorage.setItem(DRAFT, JSON.stringify(draft));
+    else sessionStorage.removeItem(DRAFT);
+  } catch {}
+};
+
+// Lucide icons (ISC licence, lucide.dev).
+const icon = (body: string, size = 16) =>
+  `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+const ICONS = {
+  message: icon('<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>', 15),
+  bug: icon('<path d="m8 2 1.88 1.88"/><path d="M14.12 3.88 16 2"/><path d="M9 7.13v-1a3.003 3.003 0 1 1 6 0v1"/><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6"/><path d="M12 20v-9"/><path d="M6.53 9C4.6 8.8 3 7.1 3 5"/><path d="M6 13H2"/><path d="M3 21c0-2.1 1.7-3.9 3.8-4"/><path d="M20.97 5c0 2.1-1.6 3.8-3.5 4"/><path d="M22 13h-4"/><path d="M17.2 17c2.1.1 3.8 1.9 3.8 4"/>'),
+  idea: icon('<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>'),
+  check: icon('<path d="M20 6 9 17l-5-5"/>', 22),
+};
+
+const styles = css`
+  :host { display: block; }
+  :host([variant='button']) { display: inline-block; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  :host([variant='button']) .name { display: none; }
+  .name { display: grid; gap: 2px; min-width: 0; font-size: 14px; color: var(--ewo-fg); }
+  .name small { font-size: 12px; line-height: 1.35; color: var(--ewo-fg-3); }
+  .open {
+    flex: none; display: inline-flex; align-items: center; gap: 7px; min-height: 34px; padding: 0 14px;
+    border-radius: var(--ewo-r-pill, 999px); border: 1px solid var(--ewo-line-strong, currentColor);
+    background: var(--ewo-bg-raised, transparent); color: var(--ewo-fg); font-size: 13px; font-weight: 600; white-space: nowrap;
+  }
+  @media (hover: hover) and (pointer: fine) { .open:hover { background: var(--ewo-fill); } }
+
+  .form { display: grid; gap: 8px; }
+  .legend { font-size: 13px; font-weight: 600; color: var(--ewo-fg-2); }
+  .kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 6px; }
+  .kind {
+    display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 8px 10px;
+    border-radius: var(--ewo-r-md, 10px); border: 1px solid var(--ewo-line-strong, currentColor);
+    background: var(--ewo-bg-raised, transparent); color: var(--ewo-fg-2); font-size: 14px; font-weight: 600; text-align: center;
+  }
+  .kind[aria-pressed='true'] { color: var(--ewo-fg); border-color: var(--ewo-fg); box-shadow: inset 0 0 0 1px var(--ewo-fg); background: var(--ewo-fill, transparent); }
+  .kind svg { flex: none; }
+  label { font-size: 13px; font-weight: 600; color: var(--ewo-fg-2); }
+  label span { font-weight: 400; color: var(--ewo-fg-3); }
+  textarea, input {
+    display: block; width: 100%; margin: 0 0 6px; padding: 10px 12px; font: inherit;
+    /* 16px: iOS zooms the page into any field set smaller. */
+    font-size: 16px; line-height: 1.4; color: var(--ewo-fg); background: var(--ewo-bg, Canvas);
+    border: 1px solid var(--ewo-line-strong, currentColor); border-radius: var(--ewo-r-sm, 8px);
+  }
+  textarea { min-height: 128px; resize: vertical; }
+  textarea::placeholder, input::placeholder { color: var(--ewo-fg-4, GrayText); }
+  textarea:focus-visible, input:focus-visible { outline: var(--ewo-focus); outline-offset: 1px; }
+  .fine { margin: 0; font-size: 12px; line-height: 1.45; color: var(--ewo-fg-3); }
+  .msg { margin: 0; font-size: 13px; line-height: 1.4; color: var(--ewo-bad, #b3261e); }
+  .msg:empty { display: none; }
+  .hp { position: absolute; left: -10000px; width: 1px; height: 1px; opacity: 0; }
+
+  .done { display: grid; justify-items: center; gap: 6px; padding: 22px 0 10px; text-align: center; }
+  .done[hidden], .form[hidden] { display: none; }
+  .tick { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; color: var(--ewo-ok, currentColor); background: var(--ewo-fill, transparent); }
+  .done strong { font-size: 18px; color: var(--ewo-fg); }
+  .done p { margin: 0; font-size: 14px; color: var(--ewo-fg-2); }
+
+  .foot { display: flex; justify-content: flex-end; gap: 8px; }
+  .btn { min-height: 42px; padding: 0 18px; border-radius: var(--ewo-r-pill, 999px); font-size: 14px; font-weight: 600; }
+  .quiet { color: var(--ewo-fg-2); }
+  @media (hover: hover) and (pointer: fine) { .quiet:hover { background: var(--ewo-fill); } }
+  .primary { background: var(--ewo-invert, CanvasText); color: var(--ewo-invert-ink, Canvas); }
+  .primary:disabled { opacity: 0.4; cursor: default; }
+`;
+
+class EwoFeedback extends EwoElement {
+  static styles = [styles];
+  static observedAttributes = ['variant', 'label'];
+
+  #kind: Kind = 'bug';
+  #sending = false;
+  #sent = false;
+  #off?: () => void;
+  #sheet!: EwoSheet;
+  #text!: HTMLTextAreaElement;
+  #contact!: HTMLInputElement;
+  #trap!: HTMLInputElement;
+  #msg!: HTMLElement;
+  #send!: HTMLButtonElement;
+
+  constructor() {
+    super();
+    this.root.innerHTML = `
+      <div class="row">
+        <span class="name"><span data-w="name"></span><small data-w="hint"></small></span>
+        <button class="open" type="button" part="button">${ICONS.message}<span data-w="open"></span></button>
+      </div>
+      <ewo-sheet>
+        <span slot="heading" data-w="heading"></span>
+        <div class="form" part="form">
+          <span class="legend" id="what" data-w="what"></span>
+          <div class="kinds" role="group" aria-labelledby="what">
+            <button type="button" class="kind" data-kind="bug" aria-pressed="true">${ICONS.bug}<span data-w="bug"></span></button>
+            <button type="button" class="kind" data-kind="idea" aria-pressed="false">${ICONS.idea}<span data-w="idea"></span></button>
+          </div>
+          <label for="text"></label>
+          <textarea id="text" rows="5" maxlength="4000" enterkeyhint="enter"></textarea>
+          <label for="contact"><span data-w="contact"></span> <span>(<span data-w="optional"></span>)</span></label>
+          <input id="contact" type="text" maxlength="200" autocomplete="off" />
+          <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+          <p class="fine" data-w="fine"></p>
+          <p class="msg" role="status" aria-live="polite"></p>
+        </div>
+        <div class="done" hidden role="status">
+          <span class="tick">${ICONS.check}</span>
+          <strong data-w="thanks"></strong>
+          <p data-w="thanksBody"></p>
+        </div>
+        <div slot="footer" class="foot">
+          <button type="button" class="btn quiet cancel" data-w="cancel"></button>
+          <button type="button" class="btn primary send" data-w="send"></button>
+        </div>
+      </ewo-sheet>`;
+    const $ = <T extends Element>(s: string) => this.root.querySelector(s) as T;
+    this.#sheet = $('ewo-sheet');
+    this.#text = $('#text');
+    this.#contact = $('#contact');
+    this.#trap = $('.hp');
+    this.#msg = $('.msg');
+    this.#send = $('.send');
+
+    $('.open').addEventListener('click', () => this.show());
+    $('.cancel').addEventListener('click', () => this.#sheet.close());
+    this.#send.addEventListener('click', () => (this.#sent ? this.#sheet.close() : void this.#submit()));
+    for (const b of this.root.querySelectorAll<HTMLButtonElement>('.kind')) b.addEventListener('click', () => this.#pick(b.dataset.kind as Kind));
+    for (const field of [this.#text, this.#contact]) field.addEventListener('input', () => this.#changed());
+    // ⌘/Ctrl+Enter sends from the text.
+    this.#text.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        void this.#submit();
+      }
+    });
+    this.#sheet.addEventListener('close', () => {
+      if (this.#sent) this.#reset();
+    });
+  }
+
+  connectedCallback() {
+    this.#off = onPageLanguage(() => this.#words());
+    const draft = read();
+    this.#text.value = draft.text ?? '';
+    this.#contact.value = draft.contact ?? '';
+    this.#pick(draft.kind === 'idea' ? 'idea' : 'bug', false);
+    this.#words();
+  }
+
+  disconnectedCallback() {
+    this.#off?.();
+  }
+
+  attributeChangedCallback() {
+    this.#words();
+  }
+
+  /** Opens the sheet, from the element's own button or an app's control. */
+  show() {
+    this.#sheet.open = true;
+  }
+
+  get #w(): Words {
+    return WORDS[pageLanguage()];
+  }
+
+  #words() {
+    const w = this.#w;
+    for (const node of this.root.querySelectorAll<HTMLElement>('[data-w]')) node.textContent = w[node.dataset.w as keyof Words];
+    const open = this.getAttribute('label');
+    if (open) (this.root.querySelector('[data-w="open"]') as HTMLElement).textContent = open;
+    this.#sheet.setAttribute('label', w.heading);
+    (this.root.querySelector('label[for="text"]') as HTMLElement).textContent = this.#kind === 'bug' ? w.textBug : w.textIdea;
+    this.#text.placeholder = this.#kind === 'bug' ? w.placeBug : w.placeIdea;
+    this.#send.textContent = this.#sent ? w.close : this.#sending ? w.sending : w.send;
+    (this.root.querySelector('.cancel') as HTMLElement).hidden = this.#sent;
+    this.#valid();
+  }
+
+  #pick(kind: Kind, remember = true) {
+    this.#kind = kind;
+    for (const b of this.root.querySelectorAll<HTMLButtonElement>('.kind')) b.setAttribute('aria-pressed', String(b.dataset.kind === kind));
+    this.#words();
+    if (remember) this.#changed();
+  }
+
+  #changed() {
+    this.#msg.textContent = '';
+    save({ kind: this.#kind, text: this.#text.value, contact: this.#contact.value });
+    this.#valid();
+  }
+
+  #valid() {
+    this.#send.disabled = !this.#sent && (this.#sending || this.#text.value.trim().length < 3);
+  }
+
+  async #submit() {
+    if (this.#sending || this.#sent || this.#text.value.trim().length < 3) return;
+    const w = this.#w;
+    if (!navigator.onLine) {
+      this.#msg.textContent = w.offline;
+      return;
+    }
+    this.#sending = true;
+    this.#words();
+    let status = 0;
+    try {
+      const res = await fetch('/_f', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        credentials: 'omit',
+        signal: AbortSignal.timeout(15_000),
+        body: JSON.stringify({
+          kind: this.#kind,
+          text: this.#text.value,
+          contact: this.#contact.value,
+          website: this.#trap.value,
+          path: pagePath(),
+          viewport: `${innerWidth}×${innerHeight}`,
+          lang: pageLanguage(),
+          theme: effectiveTheme(),
+          browser: browserName(),
+          errors: this.#kind === 'bug' ? errors : [],
+        }),
+      });
+      status = res.status;
+    } catch {}
+    this.#sending = false;
+    if (status === 201) {
+      this.#sent = true;
+      save(null);
+      (this.root.querySelector('.form') as HTMLElement).hidden = true;
+      (this.root.querySelector('.done') as HTMLElement).hidden = false;
+      this.emit('feedback-sent', { kind: this.#kind });
+    } else {
+      this.#msg.textContent = status === 429 ? w.slow : navigator.onLine ? w.failed : w.offline;
+    }
+    this.#words();
+  }
+
+  #reset() {
+    this.#sent = false;
+    this.#text.value = '';
+    this.#contact.value = '';
+    (this.root.querySelector('.form') as HTMLElement).hidden = false;
+    (this.root.querySelector('.done') as HTMLElement).hidden = true;
+    this.#pick('bug', false);
+  }
+}
+
+define('ewo-feedback', EwoFeedback);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'ewo-feedback': EwoFeedback;
+  }
+}

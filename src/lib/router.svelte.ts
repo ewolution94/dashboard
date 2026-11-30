@@ -4,6 +4,7 @@
 //   /                      Overview
 //   /family                the family's defaults and who gets what
 //   /history               every change
+//   /feedback              what the apps' visitors sent: bugs and ideas, to triage
 //   /apps/<slug>           one app's settings
 //   /apps/<slug>/<page>    one of its layout pages (Atrium's wall, the landing's pins, …)
 
@@ -11,6 +12,7 @@ export type Route =
   | { name: 'overview' }
   | { name: 'family' }
   | { name: 'history' }
+  | { name: 'feedback' }
   | { name: 'app'; slug: string }
   | { name: 'page'; slug: string; page: string }
   | { name: 'missing' };
@@ -20,6 +22,7 @@ function parse(pathname: string): Route {
   if (!parts.length) return { name: 'overview' };
   if (parts.length === 1 && parts[0] === 'family') return { name: 'family' };
   if (parts.length === 1 && parts[0] === 'history') return { name: 'history' };
+  if (parts.length === 1 && parts[0] === 'feedback') return { name: 'feedback' };
   if (parts[0] === 'apps' && parts.length === 2) return { name: 'app', slug: parts[1] };
   if (parts[0] === 'apps' && parts.length === 3) return { name: 'page', slug: parts[1], page: parts[2] };
   return { name: 'missing' };
@@ -31,6 +34,7 @@ export function pathOf(route: Route): string {
       return '/';
     case 'family':
     case 'history':
+    case 'feedback':
       return `/${route.name}`;
     case 'app':
       return `/apps/${route.slug}`;

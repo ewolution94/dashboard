@@ -31,6 +31,9 @@
     <a href="/family" onclick={router.follow} aria-current={current('/family') ? 'page' : undefined}>
       <span class="nl">{t('nav.family')}</span>{#if setIn('family')}<span class="n">{setIn('family')}</span>{/if}
     </a>
+    <a href="/feedback" onclick={router.follow} aria-current={current('/feedback') ? 'page' : undefined}>
+      <span class="nl">{t('nav.feedback')}</span>{#if data.state?.feedback?.new}<span class="n new">{t('nav.newCount', { count: data.state.feedback.new })}</span>{/if}
+    </a>
     <a href="/history" onclick={router.follow} aria-current={current('/history') ? 'page' : undefined}>
       <span class="nl">{t('nav.history')}</span>{#if data.rev}<span class="n">{data.rev}</span>{/if}
     </a>
@@ -126,6 +129,10 @@
     margin-left: auto;
     font-size: 11px;
     color: var(--ewo-fg-3);
+  }
+  .nav .n.new {
+    color: var(--ewo-fg);
+    font-weight: 600;
   }
   .nav a[aria-current] {
     background: var(--ewo-bg-raised);

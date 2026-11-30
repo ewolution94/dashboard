@@ -14,6 +14,7 @@
   const tabs = $derived([
     { path: '/', label: t('nav.overview') },
     { path: '/family', label: t('nav.family') },
+    { path: '/feedback', label: data.state?.feedback?.new ? `${t('nav.feedback')} · ${data.state.feedback.new}` : t('nav.feedback') },
     ...layouts,
     { path: '/history', label: t('nav.history') },
   ]);

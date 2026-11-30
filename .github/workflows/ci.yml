@@ -98,6 +98,12 @@ jobs:
             console.log('config channel ok');
           "
           test -f "$DASHBOARD_DATA/dashboard.db"
+          # Feedback: the widget and a report on the apps' port, the report on the page's API.
+          curl -sf $apps/v1/feedback.js | grep -q 'ewo-feedback'
+          curl -sI $apps/v1/feedback.js | grep -qi 'cache-control: no-cache'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' -H 'x-site: stichle' -H 'x-client: ci' --data '{"kind":"bug","text":"CI smoke report"}' $apps/v1/feedback)" = 201
+          curl -sf $base/api/feedback | grep -q 'CI smoke report'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST $base/v1/feedback)" = 405
           curl -sI $base/ | grep -qi "content-security-policy: default-src 'self'"
           curl -sI $base/ | grep -i "content-security-policy" | grep -q "connect-src 'self';"
           curl -sI $base/ | grep -qi "cache-control: no-cache"
