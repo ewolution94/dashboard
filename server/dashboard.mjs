@@ -7,6 +7,8 @@ import { FAMILY, builtIn, check, checkManifest, isFamilyRef, resolve, specOf } f
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 /** A draft the page hasn't touched for this long is gone: its preview says so. */
 const DRAFT_MS = 24 * 3_600_000;
+/** A running app asks for its values every 15 s: one quiet this long has stopped (or was renamed). */
+const QUIET_MS = 2 * 60_000;
 const fail = (status, error, extra = {}) => ({ ok: false, status, error, ...extra });
 
 /**
@@ -16,6 +18,24 @@ const fail = (status, error, extra = {}) => ({ ok: false, status, error, ...extr
 export function createDashboard(store, { catalog, ops = () => ({}), now = () => new Date() }) {
   // When each app last asked for its values, and what it got: memory only, it's a live readout.
   const seen = new Map();
+  const started = now().getTime();
+  const listed = new Set(catalog.apps.map((a) => a.slug));
+
+  /**
+   * Why an app can't be forgotten, or null when it can: one that isn't in the catalogue, holds no
+   * values and has stopped asking for them (a renamed or retired app). An app forgotten while it ran
+   * would only announce itself again at its next start, so a recent ask keeps it, and so does a
+   * Dashboard that started too recently to know.
+   */
+  function keeps(slug) {
+    if (listed.has(slug)) return 'listed';
+    if (!store.app(slug)) return 'unknown-app';
+    if (Object.keys(store.scope(slug)).length) return 'has-values';
+    const at = seen.get(slug)?.at;
+    if (at && now().getTime() - Date.parse(at) < QUIET_MS) return 'running';
+    if (!at && now().getTime() - started < QUIET_MS) return 'starting';
+    return null;
+  }
 
   /** The spec a value of `key` in `scope` is checked against, or why there's none. */
   function specFor(scope, key) {
@@ -68,13 +88,13 @@ export function createDashboard(store, { catalog, ops = () => ({}), now = () => 
     state() {
       const { values, revs } = store.values();
       const manifests = Object.fromEntries(store.apps().map((a) => [a.slug, { manifest: a.manifest, problems: a.problems, announcedAt: a.announcedAt }]));
-      const known = new Set(catalog.apps.map((a) => a.slug));
-      // An app that announced itself but isn't in the catalogue still gets a row (as "other").
+      // An app that announced itself but isn't in the catalogue still gets a row (as "other"), and
+      // `keep`: why it can't be forgotten, or null when it can.
       const apps = [
         ...catalog.apps,
         ...Object.keys(manifests)
-          .filter((slug) => !known.has(slug))
-          .map((slug) => ({ slug, name: slug, host: `${slug}.ewolution.cloud`, group: 'other' })),
+          .filter((slug) => !listed.has(slug))
+          .map((slug) => ({ slug, name: slug, host: `${slug}.ewolution.cloud`, group: 'other', keep: keeps(slug) })),
       ].map((a) => ({ ...a, ...manifests[a.slug], seen: seen.get(a.slug) ?? null }));
       return { groups: catalog.groups, apps, values, revs, rev: store.lastRevision(), ops: ops() };
     },
@@ -138,6 +158,15 @@ export function createDashboard(store, { catalog, ops = () => ({}), now = () => 
       const draft = store.draft(id);
       if (!draft || draft.scope !== slug || now().getTime() - Date.parse(draft.updatedAt) > DRAFT_MS) return null;
       return { key: draft.key, value: draft.value, at: draft.updatedAt };
+    },
+
+    /** DELETE /api/apps/<slug>: a renamed or retired app's row goes (see `keeps`). It comes back if it announces again. */
+    forget(slug) {
+      const why = keeps(slug);
+      if (why) return fail(why === 'unknown-app' ? 404 : 409, why);
+      store.forgetApp(slug);
+      seen.delete(slug);
+      return { ok: true };
     },
 
     history: (options) => store.history(options),

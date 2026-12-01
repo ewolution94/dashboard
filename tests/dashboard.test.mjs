@@ -149,6 +149,53 @@ test('state lists every app in the catalogue, announced or not, and the history 
   done();
 });
 
+test('an app off the catalogue, with no values, quiet for two minutes, can be forgotten; anything else stays', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'dashboard-'));
+  let clock = Date.parse('2026-12-01T10:00:00Z');
+  const now = () => new Date(clock);
+  const store = openStore(path.join(dir, 'dashboard.db'), now);
+  const dashboard = createDashboard(store, { catalog, now });
+  const as = (slug) => ({ ...fixture('yksi'), app: slug });
+  for (const slug of ['seriatim', 'newbie']) assert.equal(dashboard.announce(slug, as(slug)).ok, true);
+  assert.equal(dashboard.announce('yksi', fixture('yksi')).ok, true);
+  const keep = (slug) => dashboard.state().apps.find((a) => a.slug === slug)?.keep;
+
+  // Just started: no app has had the chance to ask yet.
+  assert.equal(dashboard.forget('seriatim').error, 'starting');
+  clock += 60_000;
+  dashboard.config('newbie');
+  clock += 90_000;
+  // Newbie asked 90 s ago, so it runs; Seriatim never asked since the start.
+  assert.deepEqual([keep('newbie'), keep('seriatim'), keep('yksi')], ['running', null, undefined]);
+  assert.deepEqual([dashboard.forget('newbie').status, dashboard.forget('newbie').error], [409, 'running']);
+  assert.deepEqual([dashboard.forget('yksi').status, dashboard.forget('yksi').error], [409, 'listed']);
+  assert.equal(dashboard.forget('nope').status, 404);
+
+  // A value set here keeps it (it would be stranded); back to built-in, it can go.
+  dashboard.set('seriatim', 'target', 200);
+  assert.equal(dashboard.forget('seriatim').error, 'has-values');
+  dashboard.set('seriatim', 'target', null);
+  store.putDraft('d'.repeat(22), 'seriatim', 'target', 0, new Date(0).toISOString());
+  store.putDraft('y'.repeat(22), 'yksi', 'target', 0, new Date(0).toISOString());
+  assert.equal(dashboard.forget('seriatim').ok, true);
+  // Its manifest and drafts go, other apps' drafts and its history stay.
+  assert.equal(store.app('seriatim'), null);
+  assert.equal(store.draft('d'.repeat(22)), null);
+  assert.notEqual(store.draft('y'.repeat(22)), null);
+  assert.equal(dashboard.history({ scope: 'seriatim' }).total, 2);
+  assert.equal(keep('seriatim'), undefined);
+  assert.equal(dashboard.forget('seriatim').status, 404);
+  // It comes back when it announces again.
+  assert.equal(dashboard.announce('seriatim', as('seriatim')).ok, true);
+  assert.ok(dashboard.state().apps.some((a) => a.slug === 'seriatim' && a.group === 'other'));
+
+  // Two quiet minutes after its last ask, Newbie can go too.
+  clock += 30_000;
+  assert.equal(keep('newbie'), null);
+  store.close();
+  rmSync(dir, { recursive: true });
+});
+
 test("a draft is kept for a day after its last change, and putting one clears the older ones", () => {
   const dir = mkdtempSync(path.join(tmpdir(), 'dashboard-'));
   let at = Date.parse('2026-11-24T10:00:00Z');

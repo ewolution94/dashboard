@@ -95,6 +95,13 @@ jobs:
             if (draft.status !== 200 || (await draft.json()).value !== 0) throw new Error('the draft on the apps port');
             if ((await fetch('$apps/v1/config/yksi')).status !== 200 || (await (await fetch('$apps/v1/config/yksi')).json()).app.target !== 200) throw new Error('a draft is no value');
             if ((await put('$base/api/drafts/' + id, {}, 'DELETE')).status !== 200 || (await fetch('$apps/v1/draft/yksi/' + id)).status !== 404) throw new Error('a dropped draft');
+            // A renamed app's row: refused while Dashboard has only just started, and never for a listed app.
+            if ((await put('$apps/v1/manifest/seriatim', { ...manifest, app: 'seriatim' })).status !== 204) throw new Error('announce an unlisted app');
+            const unlisted = (await (await fetch('$base/api/state')).json()).apps.find((app) => app.slug === 'seriatim');
+            if (unlisted?.group !== 'other' || unlisted.keep !== 'starting') throw new Error('an unlisted app and why it stays');
+            if ((await put('$base/api/apps/seriatim', {}, 'DELETE')).status !== 409) throw new Error('forget too soon');
+            const listed = await put('$base/api/apps/yksi', {}, 'DELETE');
+            if (listed.status !== 409 || (await listed.json()).error !== 'listed') throw new Error('forget a listed app');
             console.log('config channel ok');
           "
           test -f "$DASHBOARD_DATA/dashboard.db"

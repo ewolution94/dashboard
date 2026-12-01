@@ -7,7 +7,7 @@
 
 import { toast } from '../../vendor/ewo/elements/toaster.js';
 import type { Json } from '../../vendor/ewo/elements/config-core.js';
-import { ApiError, getState, putValue, revert as postRevert, type Revision, type State } from './api.ts';
+import { ApiError, forgetApp, getState, putValue, revert as postRevert, type Revision, type State } from './api.ts';
 import { t } from './i18n/index.svelte.ts';
 
 const id = (scope: string, key: string) => `${scope}\u0000${key}`;
@@ -114,6 +114,18 @@ class Data {
     }
   }
 
+  /** Forgets an app that's no longer there. `gone` runs once it's gone, before the reload. */
+  async forget(slug: string, name: string, gone: () => void) {
+    try {
+      await forgetApp(slug);
+      gone();
+      toast(t('toast.forgot', { name }));
+    } catch (error) {
+      this.#refused(error);
+    }
+    await this.load();
+  }
+
   #refused(error: unknown) {
     const code = error instanceof ApiError ? error.code : 'offline';
     const known: Record<string, Parameters<typeof t>[0]> = {
@@ -124,6 +136,10 @@ class Data {
       'unknown-app': 'toast.unknownKey',
       'no-longer-fits': 'toast.noLongerFits',
       offline: 'toast.offline',
+      running: 'toast.stillRunning',
+      starting: 'toast.justStarted',
+      'has-values': 'toast.hasValues',
+      listed: 'toast.listed',
     };
     toast(t(known[code] ?? 'toast.failed'), { tone: 'bad' });
   }

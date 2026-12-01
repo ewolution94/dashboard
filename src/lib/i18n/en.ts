@@ -145,6 +145,14 @@ export const en = {
   'app.clear': 'Clear',
   'app.allChanges': 'All changes',
   'app.noHistory': 'Every change to {name} lands here, with a way back.',
+  'app.unlisted': 'Not in Dashboard’s app list',
+  'app.forgettable': '{name} announced itself, but it isn’t in Dashboard’s list and hasn’t asked for its settings for over two minutes: most likely renamed or retired. Forgetting it drops its manifest here. Its changes stay in the history, and if it starts again, it’s back.',
+  'app.keepRunning': '{name} asked for its settings in the last two minutes, so it’s still running. To give it a name and a group, add it to Dashboard’s app list (server/catalog.json).',
+  'app.keepStarting': 'Dashboard started less than two minutes ago, so it can’t tell yet whether {name} still runs. Try again in a moment.',
+  'app.keepValues': '{name} still has settings set here. Put them back to built-in first, then it can be forgotten.',
+  'app.forget': 'Forget {name}',
+  'app.forgetSure': 'Forget {name}?',
+  'app.forgetCancel': 'Cancel',
 
   'items.on': '{count} of {all} on',
   'pins.of': '{count} of {n}',
@@ -214,6 +222,11 @@ export const en = {
   'toast.noLongerFits': 'That value doesn’t fit the app’s manifest any more, so it can’t come back.',
   'toast.offline': 'Dashboard can’t be reached. The change wasn’t saved.',
   'toast.failed': 'That didn’t save. Try again.',
+  'toast.forgot': '{name} is forgotten.',
+  'toast.stillRunning': 'That app asked for its settings just now, so it stays.',
+  'toast.justStarted': 'Dashboard just started. Try again in two minutes.',
+  'toast.hasValues': 'That app still has settings set here, so it stays.',
+  'toast.listed': 'That app is in Dashboard’s list, so it stays.',
 } as const;
 
 export type MessageKey = keyof typeof en;

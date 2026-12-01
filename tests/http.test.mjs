@@ -15,10 +15,10 @@ const yksi = JSON.parse(readFileSync(new URL('../fixtures/manifests/yksi.json', 
 const atrium = JSON.parse(readFileSync(new URL('../fixtures/manifests/atrium.json', import.meta.url), 'utf8'));
 
 /** The public port as server.mjs wires it (guard, then the page's API), and the internal port. */
-async function serve({ access = null, open = true } = {}) {
+async function serve({ access = null, open = true, now } = {}) {
   const dir = mkdtempSync(path.join(tmpdir(), 'dashboard-http-'));
   const store = openStore(path.join(dir, 'dashboard.db'));
-  const dashboard = createDashboard(store, { catalog });
+  const dashboard = createDashboard(store, { catalog, ...(now && { now }) });
   const guard = createGuard({ access, open });
   const who = new WeakMap();
   const pageApi = createPageApi(dashboard, { who: (req) => who.get(req) ?? null });
@@ -117,6 +117,30 @@ test("a draft reaches the app's preview, never its values, and is gone once drop
   assert.equal((await fetch(draftUrl, { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: '{}' })).status, 403);
   assert.equal((await fetch(draftUrl, { method: 'DELETE', headers: { 'content-type': 'application/json', 'sec-fetch-site': 'same-origin' }, body: '{}' })).status, 200);
   assert.equal((await fetch(`${s.internal}/v1/draft/atrium/${id}`)).status, 404);
+});
+
+test('the page forgets a renamed app once it has gone quiet, and nothing else', async (t) => {
+  let clock = Date.parse('2026-12-01T10:00:00Z');
+  const s = await serve({ now: () => new Date(clock) });
+  t.after(() => s.close());
+  const forget = (slug, headers = { 'sec-fetch-site': 'same-origin' }) =>
+    fetch(`${s.page}/api/apps/${slug}`, { method: 'DELETE', headers: { 'content-type': 'application/json', ...headers }, body: '{}' });
+  const stateOf = async (slug) => (await (await fetch(`${s.page}/api/state`)).json()).apps.find((a) => a.slug === slug);
+  assert.equal((await write(`${s.internal}/v1/manifest/seriatim`, { ...yksi, app: 'seriatim' })).status, 204);
+  // Dashboard just started: it can't tell yet whether the app still runs.
+  assert.equal((await stateOf('seriatim')).keep, 'starting');
+  assert.deepEqual([(await forget('seriatim')).status, (await (await forget('seriatim')).json()).error], [409, 'starting']);
+  clock += 3 * 60_000;
+  assert.equal((await stateOf('seriatim')).keep, null);
+  assert.equal((await stateOf('yksi')).keep, undefined, 'a listed app has nothing to forget');
+  assert.equal((await forget('seriatim', {})).status, 403, 'only from the page');
+  assert.equal((await (await forget('yksi')).json()).error, 'listed');
+  assert.equal((await forget('nope')).status, 404);
+  assert.equal((await forget('Not_A_Slug')).status, 404);
+  assert.equal((await fetch(`${s.page}/api/apps/seriatim`)).status, 405);
+  assert.equal((await fetch(`${s.internal}/api/apps/seriatim`, { method: 'DELETE' })).status, 404, 'never on the apps’ port');
+  assert.equal((await forget('seriatim')).status, 200);
+  assert.equal(await stateOf('seriatim'), undefined);
 });
 
 test('writes come only from the page’s own origin, and only as JSON', async () => {

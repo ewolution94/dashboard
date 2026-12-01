@@ -96,6 +96,8 @@ export function openStore(file, now = () => new Date()) {
     draft: db.prepare('SELECT * FROM drafts WHERE id = ?'),
     dropDraft: db.prepare('DELETE FROM drafts WHERE id = ?'),
     pruneDrafts: db.prepare('DELETE FROM drafts WHERE updated_at < ?'),
+    forgetApp: db.prepare('DELETE FROM apps WHERE slug = ?'),
+    dropScopeDrafts: db.prepare('DELETE FROM drafts WHERE scope = ?'),
   };
 
   const objectOf = (rows) => Object.fromEntries(rows.map((r) => [r.key, JSON.parse(r.value)]));
@@ -112,6 +114,18 @@ export function openStore(file, now = () => new Date()) {
     },
     putApp(slug, manifest, problems) {
       q.putApp.run({ slug, manifest: JSON.stringify(manifest), version: manifest.version, problems: JSON.stringify(problems), at: now().toISOString() });
+    },
+    /** An app no longer known here: its manifest and its drafts go. Its revisions stay, as history. */
+    forgetApp(slug) {
+      db.exec('BEGIN IMMEDIATE');
+      try {
+        q.forgetApp.run(slug);
+        q.dropScopeDrafts.run(slug);
+        db.exec('COMMIT');
+      } catch (error) {
+        db.exec('ROLLBACK');
+        throw error;
+      }
     },
     /** Every value set here, as { family: {…}, <slug>: {…} }, and the revision that set each. */
     values() {

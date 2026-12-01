@@ -16,7 +16,11 @@ export interface AppInfo {
   announcedAt?: string;
   /** When the app last asked for its values (since Dashboard started). */
   seen: { at: string; etag: string } | null;
+  /** Only for an app that isn't in the catalogue: why it can't be forgotten, or null when it can. */
+  keep?: Keep | null;
 }
+
+export type Keep = 'running' | 'starting' | 'has-values';
 
 export interface Ops {
   status?: 'up' | 'down' | 'unknown';
@@ -122,5 +126,8 @@ export const mergeFeedback = (id: number, into: number) => call<{ ok: true }>(`/
 export const splitFeedback = (id: number) => call<{ ok: true }>(`/api/feedback/${id}/split`, { method: 'POST', body: '{}' });
 
 export const deleteFeedback = (id: number) => call<{ ok: true }>(`/api/feedback/${id}`, { method: 'DELETE', body: '{}' });
+
+/** A renamed or retired app's row goes; the server checks it may (AppInfo.keep). */
+export const forgetApp = (slug: string) => call<{ ok: true }>(`/api/apps/${encodeURIComponent(slug)}`, { method: 'DELETE', body: '{}' });
 
 export const dropDraft = (id: string) => call<{ ok: true }>(`/api/drafts/${id}`, { method: 'DELETE', body: '{}' });

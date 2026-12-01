@@ -7,6 +7,7 @@
 //   POST /api/revert/<id>             puts back the value that revision replaced
 //   PUT  /api/drafts/<id>             { scope, key, value } — an unapplied value, for the app's preview
 //   DELETE /api/drafts/<id>           the draft was applied or discarded
+//   DELETE /api/apps/<slug>           forgets a renamed or retired app (not listed, no values, quiet)
 //   GET  /api/feedback                every feedback item with its reports, and the counts by status
 //   PATCH /api/feedback/<id>          { status?, kind?, note? }
 //   POST /api/feedback/<id>/merge     { into } — its reports become the other item's
@@ -103,7 +104,11 @@ export function createPageApi(dashboard, { who = () => null, feedback = null } =
         if (typeof body.scope !== 'string' || !SLUG.test(body.scope) || typeof body.key !== 'string' || !KEY.test(body.key)) return json(res, 404, { error: 'not-found' });
         return answer(res, dashboard.putDraft(id, body.scope, body.key, body.value));
       }
-      return json(res, parts[0] && ['state', 'history', 'values', 'revert', 'drafts', 'feedback'].includes(parts[0]) ? 405 : 404, { error: 'not-found' });
+      if (parts[0] === 'apps' && parts.length === 2 && method === 'DELETE') {
+        if (!SLUG.test(parts[1])) return json(res, 404, { error: 'not-found' });
+        return answer(res, dashboard.forget(parts[1]));
+      }
+      return json(res, parts[0] && ['state', 'history', 'values', 'revert', 'drafts', 'feedback', 'apps'].includes(parts[0]) ? 405 : 404, { error: 'not-found' });
     } catch (error) {
       if (error.status) return json(res, error.status, { error: error.message });
       throw error;

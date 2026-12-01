@@ -32,7 +32,7 @@ the landing ◀─GET /v1/resolved/landing─ │              │
 
 Two listeners. The public one (`PORT`, 8080) serves the page and its API (`/api/state`,
 `/api/history`, `PUT /api/values/<scope>/<key>`, `POST /api/revert/<id>`, `PUT` and `DELETE
-/api/drafts/<id>`); every request needs a valid Cloudflare Access token, and a change needs
+/api/drafts/<id>`, `DELETE /api/apps/<slug>`); every request needs a valid Cloudflare Access token, and a change needs
 `Sec-Fetch-Site: same-origin` and a JSON body. The internal one (`INTERNAL_PORT`, 8081) is for the
 apps on the NAS's Docker network only: an app announces its manifest and polls its values with an
 ETag, and Atrium reads a draft for its preview (`GET /v1/draft/<slug>/<id>`).
@@ -53,7 +53,11 @@ value but is never one: no revision, nothing reaches `/v1/config`.
   an app's slug), revisions. A snapshot of the values every night at 03:30 in `/data/snapshots`
   (the last 30).
 - `server/catalog.json`: the apps Dashboard knows (name, host, group), so the overview lists them
-  before they announce anything. An app with no server to announce from (the landing: Caddy and
+  before they announce anything. An app that announces itself without an entry gets a row under
+  "Other", by its slug. Once it's renamed or retired, its page offers Forget: allowed only while it
+  isn't in the catalogue, holds no values here and hasn't asked for them for two minutes (a running
+  app asks every 15 s, and Dashboard waits two minutes after its own start). Its manifest and drafts
+  go, its revisions stay, and it's back if it ever announces again. An app with no server to announce from (the landing: Caddy and
   files) has a `manifest` URL there instead.
 - `server/manifests.mjs`: reads those manifests at start and every ten minutes (30 s after a failed
   read), and announces each one that changed; a failed read keeps the last. The landing then asks

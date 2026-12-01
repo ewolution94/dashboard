@@ -5,7 +5,7 @@
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { getHistory, type AppInfo, type Revision } from '../lib/api.ts';
+  import { getHistory, type AppInfo, type Keep, type Revision } from '../lib/api.ts';
   import { data } from '../lib/data.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
   import { FAMILY_KEYS, day, flagsOf, ownGroups, pagesOf, tx } from '../lib/describe.ts';
@@ -25,6 +25,25 @@
   const familyKeys = $derived(FAMILY_KEYS.filter((k) => k in settings));
   const flags = $derived(flagsOf(app.manifest));
   const orphans = $derived(Object.keys(set).filter((k) => !(k in settings)));
+
+  // An app that isn't in the catalogue (a renamed or retired one, usually): Forget, asked twice.
+  const KEEP: Record<Keep, 'app.keepRunning' | 'app.keepStarting' | 'app.keepValues'> = { running: 'app.keepRunning', starting: 'app.keepStarting', 'has-values': 'app.keepValues' };
+  let sure = $state(false);
+  let forgetting = $state(false);
+  $effect(() => {
+    void app.slug;
+    sure = false;
+  });
+  async function forget() {
+    if (!sure) {
+      sure = true;
+      return;
+    }
+    sure = false;
+    forgetting = true;
+    await data.forget(app.slug, app.name, () => router.go('/'));
+    forgetting = false;
+  }
 
   let recent = $state.raw<Revision[]>([]);
   let total = $state(0);
@@ -73,6 +92,21 @@
     <span slot="end"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M6 3h7v7M13 3L6.5 9.5M11 9.5V13H3V5h3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
   </ewo-button>
 </div>
+
+{#if app.group === 'other'}
+  <section class="card">
+    <div class="cardh"><span>{t('app.unlisted')}</span></div>
+    <div class="forget">
+      <p class="hint">{t(app.keep ? KEEP[app.keep] : 'app.forgettable', { name: app.name })}</p>
+      <div class="acts">
+        {#if sure}<ewo-button size="sm" variant="quiet" onclick={() => (sure = false)}>{t('app.forgetCancel')}</ewo-button>{/if}
+        <ewo-button size="sm" variant={sure ? 'danger' : undefined} disabled={app.keep || forgetting ? true : undefined} onclick={forget}>
+          {sure ? t('app.forgetSure', { name: app.name }) : t('app.forget', { name: app.name })}
+        </ewo-button>
+      </div>
+    </div>
+  </section>
+{/if}
 
 {#if app.problems?.length}
   <div class="warn" role="note">
@@ -172,5 +206,24 @@
   }
   .cardh .lnk {
     font-weight: 400;
+  }
+  .forget {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+    padding: 12px 16px 14px;
+  }
+  .forget .hint {
+    flex: 1 1 320px;
+    min-width: 0;
+    margin: 0;
+  }
+  .forget .acts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-left: auto;
   }
 </style>
