@@ -197,6 +197,7 @@ class EwoFeedback extends EwoElement {
   #sending = false;
   #sent = false;
   #off?: () => void;
+  #outer?: MutationObserver;
   #sheet!: EwoSheet;
   #text!: HTMLTextAreaElement;
   #contact!: HTMLInputElement;
@@ -257,6 +258,16 @@ class EwoFeedback extends EwoElement {
         void this.#submit();
       }
     });
+    // What happens in the sheet stays in the widget. Folio's <ewo-sheet> emits `cancel` and `close`
+    // as bubbling, composed events, so the app's settings sheet around this one took them for its own:
+    // its dialog's cancel handler kept this sheet open (modal, and hidden with its ancestor) and closed
+    // the settings, which left the whole page taking no input (Fermata and Cantina, 2026-12-01). Keys
+    // and the clipboard stay in too: past the shadow root their target is <ewo-feedback>, not a field,
+    // so the apps' shortcuts would take what's typed here. Folio's focus tracking listens in the
+    // capture phase and still sees the keys; the dialog's Escape is the browser's and still works.
+    for (const type of ['cancel', 'close', 'keydown', 'keyup', 'keypress', 'paste', 'copy', 'cut']) {
+      this.#sheet.addEventListener(type, (e) => e.stopPropagation());
+    }
     this.#sheet.addEventListener('close', () => {
       if (this.#sent) this.#reset();
     });
@@ -269,10 +280,22 @@ class EwoFeedback extends EwoElement {
     this.#contact.value = draft.contact ?? '';
     this.#pick(draft.kind === 'idea' ? 'idea' : 'bug', false);
     this.#words();
+    // When the sheet this one sits in closes on its own (the app's code, a swipe back), this one closes
+    // with it: left open behind a hidden ancestor it would still be modal, and the page would freeze.
+    // Folio's <ewo-sheet> or an app's own <dialog> (Cantina's): both carry `open` as an attribute.
+    const outer = this.closest('ewo-sheet, dialog');
+    if (outer) {
+      this.#outer = new MutationObserver(() => {
+        if (!outer.hasAttribute('open') && this.#sheet.open) this.#sheet.close();
+      });
+      this.#outer.observe(outer, { attributes: true, attributeFilter: ['open'] });
+    }
   }
 
   disconnectedCallback() {
     this.#off?.();
+    this.#outer?.disconnect();
+    this.#outer = undefined;
   }
 
   attributeChangedCallback() {
