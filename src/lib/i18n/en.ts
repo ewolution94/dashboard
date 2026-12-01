@@ -35,6 +35,10 @@ export const en = {
   'feedback.items': 'Items',
   'feedback.failed': 'The feedback can’t be loaded',
   'feedback.none': 'No feedback yet',
+  'feedback.button': 'The button in the apps',
+  'feedback.buttonCount': 'shown in {shown} of {all}',
+  'feedback.buttonHint': 'Where people find the feedback button, at the end of each app’s settings. Off takes it out on the next page load, and reports from there are refused. Greyed out: apps that don’t have the button yet.',
+  'feedback.buttonNotYet': 'Doesn’t have the button yet',
   'feedback.noneBody': 'What people send from an app’s feedback button lands here, with the page, screen size and browser it came from.',
   'feedback.noneHere': 'Nothing here',
   'feedback.noneHereBody': 'No item fits this filter.',
@@ -226,6 +230,7 @@ export const en = {
   'toast.stillRunning': 'That app asked for its settings just now, so it stays.',
   'toast.justStarted': 'Dashboard just started. Try again in two minutes.',
   'toast.hasValues': 'That app still has settings set here, so it stays.',
+  'toast.noButton': 'That app doesn’t have the feedback button yet.',
   'toast.listed': 'That app is in Dashboard’s list, so it stays.',
 } as const;
 

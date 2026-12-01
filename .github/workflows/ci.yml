@@ -111,6 +111,14 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' -H 'x-site: stichle' -H 'x-client: ci' --data '{"kind":"bug","text":"CI smoke report"}' $apps/v1/feedback)" = 201
           curl -sf $base/api/feedback | grep -q 'CI smoke report'
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST $base/v1/feedback)" = 405
+          # The button switched off in Stichle: its host is written into the script, its reports are refused; then on again.
+          # The placeholder itself never reaches an app.
+          if curl -s $apps/v1/feedback.js | grep -q '__EWO_FEEDBACK_OFF__'; then echo "::error::the placeholder reached the apps"; exit 1; fi
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X PUT -H 'content-type: application/json' -H 'sec-fetch-site: same-origin' --data '{"show":false}' $base/api/feedback/button/stichle)" = 200
+          curl -sf $apps/v1/feedback.js | grep -q '\["stichle.ewolution.cloud"\]'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' -H 'x-site: stichle' -H 'x-client: ci-off' --data '{"kind":"bug","text":"Sent while off"}' $apps/v1/feedback)" = 403
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X PUT -H 'content-type: application/json' -H 'sec-fetch-site: same-origin' --data '{"show":true}' $base/api/feedback/button/stichle)" = 200
+          if curl -s $apps/v1/feedback.js | grep -q 'stichle.ewolution.cloud'; then echo "::error::Stichle stayed off"; exit 1; fi
           curl -sI $base/ | grep -qi "content-security-policy: default-src 'self'"
           curl -sI $base/ | grep -i "content-security-policy" | grep -q "connect-src 'self';"
           curl -sI $base/ | grep -qi "cache-control: no-cache"

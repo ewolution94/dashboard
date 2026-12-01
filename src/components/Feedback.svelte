@@ -12,6 +12,7 @@
   import { data } from '../lib/data.svelte.ts';
   import { when } from '../lib/describe.ts';
   import { t, tn, type MessageKey } from '../lib/i18n/index.svelte.ts';
+  import FeedbackButtons from './FeedbackButtons.svelte';
 
   type Show = 'open' | 'new' | 'planned' | 'closed' | 'all';
 
@@ -237,6 +238,8 @@
     </ul>
   {/if}
 </section>
+
+<FeedbackButtons />
 
 <style>
   .tools {

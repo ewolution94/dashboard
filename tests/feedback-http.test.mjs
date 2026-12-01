@@ -8,20 +8,20 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createAppApi, createPageApi } from '../server/api.mjs';
 import { createDashboard } from '../server/dashboard.mjs';
-import { createFeedback } from '../server/feedback.mjs';
+import { createFeedback, withOff } from '../server/feedback.mjs';
 import { createGuard } from '../server/guard.mjs';
 import { openStore } from '../server/store.mjs';
 
 const catalog = JSON.parse(readFileSync(new URL('../server/catalog.json', import.meta.url), 'utf8'));
 
-async function serve(t, { widget = () => ({ body: Buffer.from('/* widget */'), etag: '"w1"' }) } = {}) {
+async function serve(t, { widget = () => ({ body: Buffer.from('/* widget */'), etag: '"w1"' }), supported } = {}) {
   const dir = mkdtempSync(path.join(tmpdir(), 'dashboard-feedback-http-'));
   const store = openStore(path.join(dir, 'dashboard.db'));
   const dashboard = createDashboard(store, { catalog });
-  const feedback = createFeedback(store.db, { known: (slug) => catalog.apps.some((a) => a.slug === slug), log: () => {} });
+  const feedback = createFeedback(store.db, { known: (slug) => catalog.apps.some((a) => a.slug === slug), ...(supported && { supported }), log: () => {} });
   const guard = createGuard({ access: null, open: true });
   const pageApi = createPageApi(dashboard, { feedback });
-  const appApi = createAppApi(dashboard, { feedback, widget });
+  const appApi = createAppApi(dashboard, { feedback, widget: () => widget(feedback) });
   const page = http.createServer(async (req, res) => {
     const allowed = await guard(req);
     if (!allowed.ok) return res.writeHead(allowed.status).end(allowed.text);
@@ -104,4 +104,41 @@ test('triage from the page: same-origin JSON only', async (t) => {
   // The apps' port has no page API, and the page's has no intake.
   assert.equal((await fetch(`${internal}/api/feedback`)).status, 404);
   assert.equal((await fetch(`${page}/v1/feedback`, { method: 'POST' })).status, 404);
+});
+
+test('the button switched off in an app: the script names its host, its reports are refused; on again, both come back', async (t) => {
+  const built = Buffer.from('var off=`__EWO_FEEDBACK_OFF__`;');
+  const hostOf = (slug) => catalog.apps.find((a) => a.slug === slug).host;
+  const { page, internal } = await serve(t, {
+    supported: (slug) => catalog.apps.some((a) => a.slug === slug && a.feedback === true),
+    widget: (feedback) => withOff(built, feedback.off().map(hostOf)),
+  });
+  const state = async () => (await (await fetch(`${page}/api/state`)).json()).feedbackOff;
+  const button = (slug, body, headers) => write(`${page}/api/feedback/button/${slug}`, 'PUT', body, headers);
+  assert.deepEqual(await state(), []);
+  const before = await fetch(`${internal}/v1/feedback.js`);
+  assert.equal(await before.text(), 'var off=[];');
+  const etag = before.headers.get('etag');
+
+  assert.equal((await button('stichle', { show: false }, { 'sec-fetch-site': 'cross-site' })).status, 403);
+  assert.equal((await button('stichle', { show: 'no' })).status, 400);
+  assert.equal((await (await button('fundus', { show: false })).json()).error, 'unsupported', 'no button there yet');
+  assert.equal((await button('Not_A_Slug', { show: false })).status, 404);
+  assert.equal((await fetch(`${page}/api/feedback/button/stichle`)).status, 405);
+  assert.equal((await button('stichle', { show: false })).status, 200);
+  assert.equal((await button('atrium', { show: false })).status, 200);
+  assert.deepEqual(await state(), ['atrium', 'stichle']);
+
+  // The apps revalidate with their old ETag and get the new list: Atrium by its own host.
+  const after = await fetch(`${internal}/v1/feedback.js`, { headers: { 'if-none-match': etag } });
+  assert.equal(after.status, 200);
+  assert.equal(await after.text(), 'var off=["apps.ewolution.cloud","stichle.ewolution.cloud"];');
+  assert.notEqual(after.headers.get('etag'), etag);
+  const refused = await send(internal, { kind: 'bug', text: 'Still open from before' });
+  assert.deepEqual([refused.status, (await refused.json()).error], [403, 'off']);
+  assert.equal((await send(internal, { kind: 'idea', text: 'From Pitcher' }, { 'x-site': 'pitcher' })).status, 201);
+
+  assert.equal((await button('stichle', { show: true })).status, 200);
+  assert.deepEqual(await state(), ['atrium']);
+  assert.equal((await send(internal, { kind: 'bug', text: 'Back again' }, { 'x-client': 'c' })).status, 201);
 });

@@ -16,6 +16,8 @@ export interface AppInfo {
   announcedAt?: string;
   /** When the app last asked for its values (since Dashboard started). */
   seen: { at: string; etag: string } | null;
+  /** The app has the feedback button (it relays /_f.js); the owner can switch it off there. */
+  feedback?: boolean;
   /** Only for an app that isn't in the catalogue: why it can't be forgotten, or null when it can. */
   keep?: Keep | null;
 }
@@ -37,6 +39,8 @@ export interface State {
   ops: Record<string, Ops>;
   /** Feedback items by status (only the top-level ones: a merged report counts with its item). */
   feedback?: FeedbackCounts;
+  /** The apps where the feedback button is switched off. */
+  feedbackOff?: string[];
 }
 
 export type FeedbackKind = 'bug' | 'idea';
@@ -124,6 +128,8 @@ export const updateFeedback = (id: number, change: { status?: FeedbackStatus; ki
 export const mergeFeedback = (id: number, into: number) => call<{ ok: true }>(`/api/feedback/${id}/merge`, { method: 'POST', body: JSON.stringify({ into }) });
 
 export const splitFeedback = (id: number) => call<{ ok: true }>(`/api/feedback/${id}/split`, { method: 'POST', body: '{}' });
+
+export const putFeedbackButton = (slug: string, show: boolean) => call<{ ok: true }>(`/api/feedback/button/${encodeURIComponent(slug)}`, { method: 'PUT', body: JSON.stringify({ show }) });
 
 export const deleteFeedback = (id: number) => call<{ ok: true }>(`/api/feedback/${id}`, { method: 'DELETE', body: '{}' });
 

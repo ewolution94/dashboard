@@ -7,6 +7,13 @@
 // viewport, language, theme, a coarse browser name, the last few script errors). No IP, no user agent:
 // the forwarder turns the IP into a salted hash for the rate limit, which lives in memory only.
 // Closed items go 180 days after they were closed (prune(), nightly).
+//
+// The button shows in every app that has it (the catalogue's `feedback: true`) unless the owner
+// switched it off there (`feedback_off`). The script every app relays carries the hosts where it's off
+// (`withOff`), so the button stays away without a change to any app, and a report from such an app is
+// refused.
+
+import { createHash } from 'node:crypto';
 
 const KINDS = new Set(['bug', 'idea']);
 const STATUSES = new Set(['new', 'planned', 'done', 'wont']);
@@ -44,7 +51,26 @@ const SCHEMA = `
   );
   CREATE INDEX IF NOT EXISTS feedback_parent ON feedback (parent);
   CREATE INDEX IF NOT EXISTS feedback_at ON feedback (at);
+  CREATE TABLE IF NOT EXISTS feedback_off (
+    app TEXT PRIMARY KEY,            -- the button is switched off in this app
+    at TEXT NOT NULL
+  );
 `;
+
+/** The placeholder in the built widget (widget/feedback.ts) that `withOff` fills with the hosts. */
+export const OFF_TOKEN = '__EWO_FEEDBACK_OFF__';
+const OFF_LITERAL = new RegExp(`(["'\`])${OFF_TOKEN}\\1`, 'g');
+
+/**
+ * The widget as every app relays it: the built script with the hosts where the button is off written
+ * in (the widget doesn't define itself there), and an ETag that changes with them.
+ * @param {Buffer} built dist/widget/feedback.js
+ * @param {string[]} hosts
+ */
+export function withOff(built, hosts) {
+  const body = Buffer.from(built.toString('utf8').replace(OFF_LITERAL, () => JSON.stringify([...hosts].sort())));
+  return { body, etag: `"${createHash('sha256').update(body).digest('base64url').slice(0, 16)}"` };
+}
 
 const clip = (value, max) => (typeof value === 'string' ? value.replace(/\u0000/g, '').trim().slice(0, max) : '');
 // One line, for the context's short fields.
@@ -100,7 +126,11 @@ function toReport(row) {
   };
 }
 
-export function createFeedback(db, { known = () => true, now = () => new Date(), log = console.log } = {}) {
+/**
+ * @param {{ known?: (slug: string) => boolean, supported?: (slug: string) => boolean, now?: () => Date, log?: (line: string) => void }} [options]
+ *   known: may relay reports (the catalogue's apps); supported: has the button (the catalogue's `feedback`)
+ */
+export function createFeedback(db, { known = () => true, supported = () => true, now = () => new Date(), log = console.log } = {}) {
   db.exec(SCHEMA);
   const q = {
     add: db.prepare('INSERT INTO feedback (at, app, kind, text, contact, context, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)'),
@@ -114,6 +144,10 @@ export function createFeedback(db, { known = () => true, now = () => new Date(),
     remove: db.prepare('DELETE FROM feedback WHERE id = :id OR parent = :id'),
     counts: db.prepare("SELECT status, COUNT(*) AS n FROM feedback WHERE parent IS NULL GROUP BY status"),
     expired: db.prepare("SELECT id FROM feedback WHERE parent IS NULL AND closed_at IS NOT NULL AND closed_at < ?"),
+    off: db.prepare('SELECT app FROM feedback_off ORDER BY app'),
+    isOff: db.prepare('SELECT 1 AS off FROM feedback_off WHERE app = ?'),
+    turnOff: db.prepare('INSERT INTO feedback_off (app, at) VALUES (?, ?) ON CONFLICT (app) DO NOTHING'),
+    turnOn: db.prepare('DELETE FROM feedback_off WHERE app = ?'),
   };
   // Senders in the last ten minutes, by the forwarder's hash: memory only, never stored.
   const recent = new Map();
@@ -140,6 +174,8 @@ export function createFeedback(db, { known = () => true, now = () => new Date(),
     /** A report from an app's forwarder: `client` is its hash of the sender, for the rate limit. */
     intake(slug, body, { client = '' } = {}) {
       if (!known(slug)) return { ok: false, status: 404, error: 'unknown-app' };
+      // Switched off there: a page opened before that still has the button, and its report goes nowhere.
+      if (q.isOff.get(slug)) return { ok: false, status: 403, error: 'off' };
       // The hidden field a person never fills: a bot's report is dropped, and told it went through.
       if (body && typeof body === 'object' && clip(body.website, 200)) return { ok: true, id: null };
       const report = cleanReport(body);
@@ -232,6 +268,18 @@ export function createFeedback(db, { known = () => true, now = () => new Date(),
       const row = item(id);
       if (!row || row.parent != null) return { ok: false, status: 404, error: 'not-found' };
       q.remove.run({ id });
+      return { ok: true };
+    },
+
+    /** The apps where the owner switched the button off. */
+    off: () => q.off.all().map((r) => r.app),
+
+    /** Shows or hides the button in an app that has it; default shown. */
+    setShown(slug, show) {
+      if (!supported(slug)) return { ok: false, status: 404, error: 'unsupported' };
+      if (show) q.turnOn.run(slug);
+      else q.turnOff.run(slug, now().toISOString());
+      log(`feedback: the button ${show ? 'shown' : 'hidden'} in ${slug}`);
       return { ok: true };
     },
 

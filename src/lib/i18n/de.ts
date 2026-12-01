@@ -37,6 +37,10 @@ export const de: Record<MessageKey, string> = {
   'feedback.items': 'Einträge',
   'feedback.failed': 'Das Feedback lässt sich nicht laden',
   'feedback.none': 'Noch kein Feedback',
+  'feedback.button': 'Der Knopf in den Apps',
+  'feedback.buttonCount': 'in {shown} von {all} sichtbar',
+  'feedback.buttonHint': 'Wo Leute den Feedback-Knopf finden, am Ende der Einstellungen jeder App. Aus nimmt ihn beim nächsten Laden der Seite heraus, und Meldungen von dort werden abgelehnt. Ausgegraut: Apps, die den Knopf noch nicht haben.',
+  'feedback.buttonNotYet': 'Hat den Knopf noch nicht',
   'feedback.noneBody': 'Was Leute über den Feedback-Knopf einer App schicken, landet hier, mit Seite, Bildschirmgröße und Browser.',
   'feedback.noneHere': 'Nichts hier',
   'feedback.noneHereBody': 'Kein Eintrag passt zu diesem Filter.',
@@ -228,5 +232,6 @@ export const de: Record<MessageKey, string> = {
   'toast.stillRunning': 'Die App hat gerade nach ihren Einstellungen gefragt, sie bleibt.',
   'toast.justStarted': 'Dashboard ist gerade gestartet. Versuch es in zwei Minuten noch einmal.',
   'toast.hasValues': 'Für die App sind hier noch Einstellungen gesetzt, sie bleibt.',
+  'toast.noButton': 'Diese App hat den Feedback-Knopf noch nicht.',
   'toast.listed': 'Die App steht in Dashboards Liste, sie bleibt.',
 };

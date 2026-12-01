@@ -7,7 +7,7 @@
 
 import { toast } from '../../vendor/ewo/elements/toaster.js';
 import type { Json } from '../../vendor/ewo/elements/config-core.js';
-import { ApiError, forgetApp, getState, putValue, revert as postRevert, type Revision, type State } from './api.ts';
+import { ApiError, forgetApp, getState, putFeedbackButton, putValue, revert as postRevert, type Revision, type State } from './api.ts';
 import { t } from './i18n/index.svelte.ts';
 
 const id = (scope: string, key: string) => `${scope}\u0000${key}`;
@@ -114,6 +114,26 @@ class Data {
     }
   }
 
+  /** Shows or hides the feedback button in an app: at once here, then on the server. */
+  async setFeedbackButton(slug: string, show: boolean) {
+    const state = this.state;
+    if (!state) return;
+    const off = new Set(state.feedbackOff ?? []);
+    if (show) off.delete(slug);
+    else off.add(slug);
+    this.state = { ...state, feedbackOff: [...off].sort() };
+    const k = `feedback-button\u0000${slug}`;
+    this.#sending.add(k);
+    try {
+      await putFeedbackButton(slug, show);
+    } catch (error) {
+      this.#refused(error);
+      await this.load();
+    } finally {
+      this.#sending.delete(k);
+    }
+  }
+
   /** Forgets an app that's no longer there. `gone` runs once it's gone, before the reload. */
   async forget(slug: string, name: string, gone: () => void) {
     try {
@@ -140,6 +160,7 @@ class Data {
       starting: 'toast.justStarted',
       'has-values': 'toast.hasValues',
       listed: 'toast.listed',
+      unsupported: 'toast.noButton',
     };
     toast(t(known[code] ?? 'toast.failed'), { tone: 'bad' });
   }

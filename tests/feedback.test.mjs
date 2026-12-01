@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { cleanPath, createFeedback, LIMITS } from '../server/feedback.mjs';
+import { cleanPath, createFeedback, LIMITS, OFF_TOKEN, withOff } from '../server/feedback.mjs';
 import { openStore } from '../server/store.mjs';
 
 function open(t, clock = { now: new Date('2026-11-30T12:00:00Z') }) {
@@ -117,4 +117,35 @@ test('closed items go 180 days after they were closed; open ones stay', (t) => {
   clock.now = new Date(clock.now.getTime() + 2 * 24 * 3600_000);
   assert.equal(feedback.prune(), 2);
   assert.deepEqual(feedback.list().map((i) => i.id), [b]);
+});
+
+test('the button is on by default, off and on again per app that has it, and off refuses reports', (t) => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'dashboard-feedback-'));
+  const store = openStore(path.join(dir, 'dashboard.db'));
+  t.after(() => (store.close(), rmSync(dir, { recursive: true })));
+  const feedback = createFeedback(store.db, { known: (slug) => ['stichle', 'pitcher', 'fundus'].includes(slug), supported: (slug) => slug !== 'fundus', log: () => {} });
+  assert.deepEqual(feedback.off(), []);
+  assert.deepEqual(feedback.setShown('fundus', false), { ok: false, status: 404, error: 'unsupported' });
+  assert.equal(feedback.setShown('stichle', false).ok, true);
+  assert.equal(feedback.setShown('stichle', false).ok, true, 'twice is once');
+  assert.deepEqual(feedback.off(), ['stichle']);
+  assert.deepEqual(feedback.intake('stichle', report()), { ok: false, status: 403, error: 'off' });
+  assert.equal(feedback.intake('pitcher', report()).ok, true);
+  assert.equal(feedback.setShown('stichle', true).ok, true);
+  assert.deepEqual(feedback.off(), []);
+  assert.equal(feedback.intake('stichle', report()).ok, true);
+});
+
+test('the served widget carries the hosts where the button is off, whatever quotes the build chose', () => {
+  for (const quote of ['"', "'", '`']) {
+    const built = Buffer.from(`a=${quote}${OFF_TOKEN}${quote};`);
+    assert.equal(withOff(built, ['b.x', 'a.x']).body.toString(), 'a=["a.x","b.x"];');
+    assert.equal(withOff(built, []).body.toString(), 'a=[];');
+  }
+  const built = Buffer.from(`a=\`${OFF_TOKEN}\`;`);
+  assert.notEqual(withOff(built, []).etag, withOff(built, ['a.x']).etag);
+  assert.equal(withOff(built, ['a.x']).etag, withOff(built, ['a.x']).etag);
+  // The widget's source holds the placeholder once, as a plain string the build keeps.
+  const source = readFileSync(new URL('../widget/feedback.ts', import.meta.url), 'utf8');
+  assert.equal(source.split(`'${OFF_TOKEN}'`).length, 2);
 });

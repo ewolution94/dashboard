@@ -8,7 +8,6 @@
 //
 // The environment variables are in the README.
 
-import { createHash } from 'node:crypto';
 import http from 'node:http';
 import { createReadStream, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
@@ -18,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 import { createAccess } from './access.mjs';
 import { createAppApi, createPageApi, json } from './api.mjs';
 import { createDashboard } from './dashboard.mjs';
-import { createFeedback } from './feedback.mjs';
+import { createFeedback, withOff } from './feedback.mjs';
 import { createGuard } from './guard.mjs';
 import { EVERY_MS, RETRY_MS, createManifestReader, manifestSources } from './manifests.mjs';
 import { openStore } from './store.mjs';
@@ -91,20 +90,27 @@ const open = env.DASHBOARD_OPEN === '1';
 if (!access) console.warn(open ? 'Cloudflare Access is not checked (DASHBOARD_OPEN=1).' : 'Cloudflare Access is not set up (DASHBOARD_ACCESS_TEAM, DASHBOARD_ACCESS_AUD): refusing every request but /healthz.');
 const guard = createGuard({ access, open });
 // Feedback from the apps' visitors: only apps in the catalogue may relay it (plans/feedback.md).
-const feedback = createFeedback(store.db, { known: (slug) => catalog.apps.some((a) => a.slug === slug) });
+const feedback = createFeedback(store.db, {
+  known: (slug) => catalog.apps.some((a) => a.slug === slug),
+  supported: (slug) => catalog.apps.some((a) => a.slug === slug && a.feedback === true),
+});
 feedback.prune();
 // The feedback button's script, built beside the page (widget/feedback.ts) and relayed by every
-// app's /_f.js; read once, it never changes while the container runs.
-let widgetScript;
+// app's /_f.js; read once, then served with the hosts where the owner switched it off written in.
+let builtWidget;
+let served = { hosts: null, script: null };
 function widget() {
-  if (widgetScript !== undefined) return widgetScript;
-  try {
-    const body = readFileSync(path.join(DIST, 'widget', 'feedback.js'));
-    widgetScript = { body, etag: `"${createHash('sha256').update(body).digest('base64url').slice(0, 16)}"` };
-  } catch {
-    widgetScript = null;
+  if (builtWidget === undefined) {
+    try {
+      builtWidget = readFileSync(path.join(DIST, 'widget', 'feedback.js'));
+    } catch {
+      builtWidget = null;
+    }
   }
-  return widgetScript;
+  if (!builtWidget) return null;
+  const hosts = feedback.off().flatMap((slug) => catalog.apps.find((a) => a.slug === slug)?.host ?? []).join(',');
+  if (served.hosts !== hosts) served = { hosts, script: withOff(builtWidget, hosts ? hosts.split(',') : []) };
+  return served.script;
 }
 const signedIn = new WeakMap();
 const pageApi = createPageApi(dashboard, { who: (req) => signedIn.get(req) ?? null, feedback });

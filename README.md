@@ -86,6 +86,14 @@ optional way to reach the sender and the page's context (path without keys or qu
 language, theme, a coarse browser name, recent script errors); never an IP or user agent. Closed
 items go 180 days after they were closed. Feedback isn't in the nightly snapshot.
 
+**Where the button shows.** An app that relays the button has `"feedback": true` in `catalog.json`.
+The Feedback page ends with a switch per app, on by default; apps without the button are greyed out.
+Off (`PUT /api/feedback/button/<slug>`, the `feedback_off` table) does two things: the script the apps
+relay carries that app's host (the server writes the list over the placeholder `__EWO_FEEDBACK_OFF__`,
+and the ETag follows), so the widget never defines `<ewo-feedback>` there and the app's
+`.feedback:has(ewo-feedback:not(:defined))` hides the row on the next page load; and the intake refuses
+that app's reports (403 `off`). No app changes. A page already open keeps its button until it reloads.
+
 ## Run it
 
 ```bash

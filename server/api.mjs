@@ -13,6 +13,7 @@
 //   POST /api/feedback/<id>/merge     { into } — its reports become the other item's
 //   POST /api/feedback/<id>/split     a merged report back out as an item of its own
 //   DELETE /api/feedback/<id>         an item and its reports, gone (spam, a test)
+//   PUT  /api/feedback/button/<slug>  { show } — the feedback button in that app, shown or not
 //
 // The apps' API, on the internal port (the `ewolution` network only, never published):
 //   PUT  /v1/manifest/<slug>          the app's ewo.config.json
@@ -59,9 +60,16 @@ export function createPageApi(dashboard, { who = () => null, feedback = null } =
     const parts = pathname.split('/').filter(Boolean).slice(1).map(decodeURIComponent);
     const method = req.method;
     try {
-      if (parts[0] === 'state' && parts.length === 1 && method === 'GET') return json(res, 200, { ...dashboard.state(), ...(feedback && { feedback: feedback.counts() }) });
+      if (parts[0] === 'state' && parts.length === 1 && method === 'GET') return json(res, 200, { ...dashboard.state(), ...(feedback && { feedback: feedback.counts(), feedbackOff: feedback.off() }) });
       if (parts[0] === 'feedback' && feedback) {
         if (parts.length === 1 && method === 'GET') return json(res, 200, { items: feedback.list(), counts: feedback.counts() });
+        if (parts[1] === 'button' && parts.length === 3) {
+          if (method !== 'PUT') return json(res, 405, { error: 'method' });
+          if (!SLUG.test(parts[2])) return json(res, 404, { error: 'not-found' });
+          const body = await readJson(req);
+          if (typeof body?.show !== 'boolean') return json(res, 400, { error: 'no-show' });
+          return answer(res, feedback.setShown(parts[2], body.show));
+        }
         const id = Number(parts[1]);
         if (!Number.isInteger(id) || id < 1 || parts.length > 3) return json(res, 404, { error: 'not-found' });
         if (parts.length === 2 && method === 'PATCH') return answer(res, feedback.update(id, await readJson(req)));

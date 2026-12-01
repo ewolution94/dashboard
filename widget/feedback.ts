@@ -395,7 +395,11 @@ class EwoFeedback extends EwoElement {
   }
 }
 
-define('ewo-feedback', EwoFeedback);
+// The hosts where the owner switched the button off in Dashboard: its server writes them over this
+// string as it serves the script (server/feedback.mjs, withOff). There the element is never defined, so
+// each app's `.feedback:has(ewo-feedback:not(:defined))` keeps the whole row hidden.
+const OFF: unknown = '__EWO_FEEDBACK_OFF__';
+if (!(Array.isArray(OFF) && OFF.includes(location.host))) define('ewo-feedback', EwoFeedback);
 
 declare global {
   interface HTMLElementTagNameMap {

@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, rmSync, mkdirSync } from 'node:fs';
 import { defineConfig, type Plugin } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
@@ -9,7 +8,7 @@ import { createDashboard } from './server/dashboard.mjs';
 // @ts-expect-error: as above
 import { openStore } from './server/store.mjs';
 // @ts-expect-error: as above
-import { createFeedback } from './server/feedback.mjs';
+import { createFeedback, withOff } from './server/feedback.mjs';
 // @ts-expect-error: as above
 import { opsFixture, seedFeedback, seedMock } from './server/mock.mjs';
 
@@ -28,15 +27,19 @@ function dashboardRoutes(): Plugin {
     const catalog = JSON.parse(readFileSync(new URL('./server/catalog.json', import.meta.url), 'utf8'));
     const store = openStore(`${dir}/dashboard.db`);
     const dashboard = createDashboard(store, { catalog, ops: mock ? opsFixture : () => ({}) });
-    const feedback = createFeedback(store.db, { known: (slug: string) => catalog.apps.some((a: { slug: string }) => a.slug === slug) });
+    type Entry = { slug: string; host: string; feedback?: boolean };
+    const feedback = createFeedback(store.db, {
+      known: (slug: string) => catalog.apps.some((a: Entry) => a.slug === slug),
+      supported: (slug: string) => catalog.apps.some((a: Entry) => a.slug === slug && a.feedback === true),
+    });
     if (mock) seedMock(dashboard, { examples: process.env.DASHBOARD_EXAMPLES !== '0' });
     if (mock && process.env.DASHBOARD_EXAMPLES !== '0') seedFeedback(feedback);
     // The widget as `npm run build` last made it (dist/widget/feedback.js), for /v1/feedback.js.
     const widget = () => {
       const file = new URL('./dist/widget/feedback.js', import.meta.url);
       if (!existsSync(file)) return null;
-      const body = readFileSync(file);
-      return { body, etag: `"${createHash('sha256').update(body).digest('base64url').slice(0, 16)}"` };
+      const hosts = feedback.off().flatMap((slug: string) => catalog.apps.find((a: Entry) => a.slug === slug)?.host ?? []);
+      return withOff(readFileSync(file), hosts);
     };
     routes = [createPageApi(dashboard, { who: () => 'dev@localhost', feedback }), createAppApi(dashboard, { feedback, widget })];
     return routes;
