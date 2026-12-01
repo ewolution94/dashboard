@@ -127,7 +127,8 @@
       "slug": "fundus",
       "name": "Fundus",
       "host": "fundus.ewolution.cloud",
-      "group": "web"
+      "group": "web",
+      "feedback": true
     },
     {
       "slug": "linea",

@@ -122,7 +122,9 @@ test('the button switched off in an app: the script names its host, its reports 
 
   assert.equal((await button('stichle', { show: false }, { 'sec-fetch-site': 'cross-site' })).status, 403);
   assert.equal((await button('stichle', { show: 'no' })).status, 400);
-  assert.equal((await (await button('fundus', { show: false })).json()).error, 'unsupported', 'no button there yet');
+  // An app without the button yet (whichever the catalogue still has) can't be switched.
+  const without = catalog.apps.find((a) => !a.feedback).slug;
+  assert.equal((await (await button(without, { show: false })).json()).error, 'unsupported', `${without} has no button yet`);
   assert.equal((await button('Not_A_Slug', { show: false })).status, 404);
   assert.equal((await fetch(`${page}/api/feedback/button/stichle`)).status, 405);
   assert.equal((await button('stichle', { show: false })).status, 200);
