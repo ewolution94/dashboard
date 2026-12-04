@@ -18,7 +18,8 @@
     return (keys ?? Object.keys(values)).filter((k) => k in values).length;
   };
   const layouts = $derived(apps.flatMap((app) => pagesOf(app.manifest).map((page) => ({ app, page }))));
-  const current = (path: string) => pathOf(route) === path;
+  // The button's page is part of Feedback.
+  const current = (path: string) => (route.name === 'feedbackButton' ? '/feedback' : pathOf(route)) === path;
 </script>
 
 <aside class="side">

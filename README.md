@@ -87,7 +87,8 @@ language, theme, a coarse browser name, recent script errors); never an IP or us
 items go 180 days after they were closed. Feedback isn't in the nightly snapshot.
 
 **Where the button shows.** An app that relays the button has `"feedback": true` in `catalog.json`.
-The Feedback page ends with a switch per app, on by default; apps without the button are greyed out.
+Its page, `/feedback/button` (linked from the Feedback page's header, so the inbox stays the inbox),
+has a switch per app, on by default; the apps without the button are one greyed line at the end.
 Off (`PUT /api/feedback/button/<slug>`, the `feedback_off` table) does two things: the script the apps
 relay carries that app's host (the server writes the list over the placeholder `__EWO_FEEDBACK_OFF__`,
 and the ETag follows), so the widget never defines `<ewo-feedback>` there and the app's

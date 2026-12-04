@@ -17,6 +17,7 @@
   import LayoutPage from './components/LayoutPage.svelte';
   import History from './components/History.svelte';
   import Feedback from './components/Feedback.svelte';
+  import FeedbackButtons from './components/FeedbackButtons.svelte';
 
   // The first screen is in (or the error): the splash can lift (public/boot.js).
   onMount(() => void data.load().then(() => requestAnimationFrame(() => dispatchEvent(new Event('splash:ready')))));
@@ -26,7 +27,7 @@
   const page = $derived(route.name === 'page' && app ? pagesOf(app.manifest).find((p) => p.id === route.page) : undefined);
 
   $effect(() => {
-    const name = route.name === 'family' ? t('nav.family') : route.name === 'history' ? t('nav.history') : route.name === 'feedback' ? t('nav.feedback') : app?.name;
+    const name = route.name === 'family' ? t('nav.family') : route.name === 'history' ? t('nav.history') : route.name === 'feedback' ? t('nav.feedback') : route.name === 'feedbackButton' ? t('feedback.button') : app?.name;
     document.title = name ? `${name} · Dashboard` : 'Dashboard';
   });
 </script>
@@ -53,6 +54,8 @@
         <History />
       {:else if route.name === 'feedback'}
         <Feedback />
+      {:else if route.name === 'feedbackButton'}
+        <FeedbackButtons />
       {:else if route.name === 'app' && app}
         <AppPage {app} />
       {:else if route.name === 'page' && app && page}

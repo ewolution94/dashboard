@@ -12,7 +12,7 @@
   import { data } from '../lib/data.svelte.ts';
   import { when } from '../lib/describe.ts';
   import { t, tn, type MessageKey } from '../lib/i18n/index.svelte.ts';
-  import FeedbackButtons from './FeedbackButtons.svelte';
+  import { router } from '../lib/router.svelte.ts';
 
   type Show = 'open' | 'new' | 'planned' | 'closed' | 'all';
 
@@ -29,6 +29,10 @@
   const KIND: Record<FeedbackKind, string> = $derived({ bug: t('feedback.bug'), idea: t('feedback.idea') });
   const STATUS: Record<FeedbackStatus, string> = $derived({ new: t('feedback.new'), planned: t('feedback.planned'), done: t('feedback.done'), wont: t('feedback.wont') });
   const TONE: Record<FeedbackStatus, 'accent' | 'info' | 'ok' | 'neutral'> = { new: 'accent', planned: 'info', done: 'ok', wont: 'neutral' };
+
+  // Where the button shows, for the link to its page.
+  const withButton = $derived(data.state?.apps.filter((a) => a.feedback).length ?? 0);
+  const shownIn = $derived(withButton - (data.state?.feedbackOff?.filter((s) => data.state?.apps.some((a) => a.slug === s && a.feedback)).length ?? 0));
 
   const nameOf = (slug: string) => data.state?.apps.find((a) => a.slug === slug)?.name ?? slug;
   const isOpen = (item: FeedbackItem) => item.status === 'new' || item.status === 'planned';
@@ -123,9 +127,12 @@
   const firstLine = (text: string) => text.split('\n').find((l) => l.trim()) ?? text;
 </script>
 
-<div class="hd">
-  <h1 class="h1">{t('nav.feedback')}</h1>
-  <p class="sub">{t('feedback.sub')}</p>
+<div class="head">
+  <div class="hd">
+    <h1 class="h1">{t('nav.feedback')}</h1>
+    <p class="sub">{t('feedback.sub')}</p>
+  </div>
+  <ewo-button size="sm" variant="quiet" href="/feedback/button" onclick={router.to('/feedback/button')}>{t('feedback.buttonLink', { shown: shownIn, all: withButton })}</ewo-button>
 </div>
 
 <div class="chips">
@@ -239,9 +246,18 @@
   {/if}
 </section>
 
-<FeedbackButtons />
-
 <style>
+  .head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px 24px;
+  }
+  .head > .hd {
+    flex: 1 1 320px;
+    min-width: 0;
+  }
   .tools {
     display: flex;
     align-items: center;

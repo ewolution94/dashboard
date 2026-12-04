@@ -18,7 +18,8 @@
     ...layouts,
     { path: '/history', label: t('nav.history') },
   ]);
-  const here = $derived(pathOf(route));
+  // The button's page is part of Feedback.
+  const here = $derived(route.name === 'feedbackButton' ? '/feedback' : pathOf(route));
   const inApp = $derived(route.name === 'app' || route.name === 'page');
   let strip: HTMLElement | undefined = $state();
 
