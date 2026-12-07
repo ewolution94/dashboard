@@ -8,7 +8,8 @@ import { createDashboard } from './server/dashboard.mjs';
 // @ts-expect-error: as above
 import { openStore } from './server/store.mjs';
 // @ts-expect-error: as above
-import { createFeedback, withOff } from './server/feedback.mjs';
+import { createErrors } from './server/errors.mjs';
+import { createFeedback, withHosts } from './server/feedback.mjs';
 // @ts-expect-error: as above
 import { opsFixture, seedFeedback, seedMock } from './server/mock.mjs';
 
@@ -27,10 +28,16 @@ function dashboardRoutes(): Plugin {
     const catalog = JSON.parse(readFileSync(new URL('./server/catalog.json', import.meta.url), 'utf8'));
     const store = openStore(`${dir}/dashboard.db`);
     const dashboard = createDashboard(store, { catalog, ops: mock ? opsFixture : () => ({}) });
-    type Entry = { slug: string; host: string; feedback?: boolean };
+    type Entry = { slug: string; host: string; feedback?: boolean; errors?: boolean };
     const feedback = createFeedback(store.db, {
       known: (slug: string) => catalog.apps.some((a: Entry) => a.slug === slug),
       supported: (slug: string) => catalog.apps.some((a: Entry) => a.slug === slug && a.feedback === true),
+    });
+    const errors = createErrors(store.db, {
+      apps: () => catalog.apps.map((a: Entry) => a.slug),
+      known: (slug: string) => catalog.apps.some((a: Entry) => a.slug === slug),
+      supported: (slug: string) => catalog.apps.some((a: Entry) => a.slug === slug && a.feedback === true),
+      byDefault: (slug: string) => catalog.apps.some((a: Entry) => a.slug === slug && a.errors === true),
     });
     if (mock) seedMock(dashboard, { examples: process.env.DASHBOARD_EXAMPLES !== '0' });
     if (mock && process.env.DASHBOARD_EXAMPLES !== '0') seedFeedback(feedback);
@@ -38,10 +45,10 @@ function dashboardRoutes(): Plugin {
     const widget = () => {
       const file = new URL('./dist/widget/feedback.js', import.meta.url);
       if (!existsSync(file)) return null;
-      const hosts = feedback.off().flatMap((slug: string) => catalog.apps.find((a: Entry) => a.slug === slug)?.host ?? []);
-      return withOff(readFileSync(file), hosts);
+      const host = (slug: string) => catalog.apps.find((a: Entry) => a.slug === slug)?.host ?? [];
+      return withHosts(readFileSync(file), { off: feedback.off().flatMap(host), errorsOn: errors.on().flatMap(host) });
     };
-    routes = [createPageApi(dashboard, { who: () => 'dev@localhost', feedback }), createAppApi(dashboard, { feedback, widget })];
+    routes = [createPageApi(dashboard, { who: () => 'dev@localhost', feedback, errors }), createAppApi(dashboard, { feedback, errors, widget })];
     return routes;
   };
   const middleware = async (req: any, res: any, next: (error?: unknown) => void) => {

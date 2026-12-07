@@ -119,6 +119,16 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' -H 'x-site: stichle' -H 'x-client: ci-off' --data '{"kind":"bug","text":"Sent while off"}' $apps/v1/feedback)" = 403
           test "$(curl -s -o /dev/null -w '%{http_code}' -X PUT -H 'content-type: application/json' -H 'sec-fetch-site: same-origin' --data '{"show":true}' $base/api/feedback/button/stichle)" = 200
           if curl -s $apps/v1/feedback.js | grep -q 'stichle.ewolution.cloud'; then echo "::error::Stichle stayed off"; exit 1; fi
+          # Script errors on the same path: refused while Stichle's reports are off, kept and grouped once on.
+          if curl -s $apps/v1/feedback.js | grep -q '__EWO_ERRORS_ON__'; then echo "::error::the errors placeholder reached the apps"; exit 1; fi
+          errors='{"kind":"errors","path":"/t","errors":[{"message":"Room 4815162342 not found","frames":[{"file":"/assets/index-BxY12abc.js","fn":"join","line":1,"col":9}]}]}'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' -H 'x-site: stichle' -H 'x-client: ci-errors' --data "$errors" $apps/v1/feedback)" = 403
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X PUT -H 'content-type: application/json' -H 'sec-fetch-site: same-origin' --data '{"on":true}' $base/api/errors/reports/stichle)" = 200
+          curl -sf $apps/v1/feedback.js | grep -q '\["stichle.ewolution.cloud"\]'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' -H 'x-site: stichle' -H 'x-client: ci-errors' --data "$errors" $apps/v1/feedback)" = 201
+          curl -sf $base/api/errors | grep -q '"message":"Room … not found"'
+          curl -sf $base/api/state | grep -q '"errorsOn":\["stichle"\]'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X PUT -H 'content-type: application/json' -H 'sec-fetch-site: same-origin' --data '{"on":false}' $base/api/errors/reports/stichle)" = 200
           curl -sI $base/ | grep -qi "content-security-policy: default-src 'self'"
           curl -sI $base/ | grep -i "content-security-policy" | grep -q "connect-src 'self';"
           curl -sI $base/ | grep -qi "cache-control: no-cache"

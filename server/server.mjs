@@ -17,7 +17,8 @@ import { fileURLToPath } from 'node:url';
 import { createAccess } from './access.mjs';
 import { createAppApi, createPageApi, json } from './api.mjs';
 import { createDashboard } from './dashboard.mjs';
-import { createFeedback, withOff } from './feedback.mjs';
+import { createErrors } from './errors.mjs';
+import { createFeedback, withHosts } from './feedback.mjs';
 import { createGuard } from './guard.mjs';
 import { EVERY_MS, RETRY_MS, createManifestReader, manifestSources } from './manifests.mjs';
 import { openStore } from './store.mjs';
@@ -95,8 +96,17 @@ const feedback = createFeedback(store.db, {
   supported: (slug) => catalog.apps.some((a) => a.slug === slug && a.feedback === true),
 });
 feedback.prune();
+// Script errors from the same apps' pages, through the same script and path (plans/error-inbox.md).
+const errors = createErrors(store.db, {
+  apps: () => catalog.apps.map((a) => a.slug),
+  known: (slug) => catalog.apps.some((a) => a.slug === slug),
+  supported: (slug) => catalog.apps.some((a) => a.slug === slug && a.feedback === true),
+  byDefault: (slug) => catalog.apps.some((a) => a.slug === slug && a.errors === true),
+});
+errors.prune();
 // The feedback button's script, built beside the page (widget/feedback.ts) and relayed by every
-// app's /_f.js; read once, then served with the hosts where the owner switched it off written in.
+// app's /_f.js; read once, then served with the hosts written in where the owner switched the button
+// off and where error reports are on.
 let builtWidget;
 let served = { hosts: null, script: null };
 function widget() {
@@ -108,13 +118,15 @@ function widget() {
     }
   }
   if (!builtWidget) return null;
-  const hosts = feedback.off().flatMap((slug) => catalog.apps.find((a) => a.slug === slug)?.host ?? []).join(',');
-  if (served.hosts !== hosts) served = { hosts, script: withOff(builtWidget, hosts ? hosts.split(',') : []) };
+  const host = (slug) => catalog.apps.find((a) => a.slug === slug)?.host ?? [];
+  const lists = { off: feedback.off().flatMap(host), errorsOn: errors.on().flatMap(host) };
+  const key = JSON.stringify(lists);
+  if (served.hosts !== key) served = { hosts: key, script: withHosts(builtWidget, lists) };
   return served.script;
 }
 const signedIn = new WeakMap();
-const pageApi = createPageApi(dashboard, { who: (req) => signedIn.get(req) ?? null, feedback });
-const appApi = createAppApi(dashboard, { feedback, widget });
+const pageApi = createPageApi(dashboard, { who: (req) => signedIn.get(req) ?? null, feedback, errors });
+const appApi = createAppApi(dashboard, { feedback, errors, widget });
 const compressed = new Map();
 
 async function resolveFile(pathname) {
@@ -237,6 +249,12 @@ function scheduleSnapshot() {
       if (gone) console.log(`feedback: ${gone} closed items past 180 days removed`);
     } catch (err) {
       console.error(`feedback prune: ${err.message}`);
+    }
+    try {
+      const gone = errors.prune();
+      if (gone.occurrences || gone.groups) console.log(`errors: ${gone.occurrences} occurrences past 30 days and ${gone.groups} groups quiet for 90 removed`);
+    } catch (err) {
+      console.error(`errors prune: ${err.message}`);
     }
     scheduleSnapshot();
   }, next.getTime() - Date.now());

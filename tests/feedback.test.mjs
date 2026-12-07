@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { cleanPath, createFeedback, LIMITS, OFF_TOKEN, withOff } from '../server/feedback.mjs';
+import { cleanPath, createFeedback, ERRORS_TOKEN, LIMITS, OFF_TOKEN, withHosts } from '../server/feedback.mjs';
 import { openStore } from '../server/store.mjs';
 
 function open(t, clock = { now: new Date('2026-11-30T12:00:00Z') }) {
@@ -136,16 +136,18 @@ test('the button is on by default, off and on again per app that has it, and off
   assert.equal(feedback.intake('stichle', report()).ok, true);
 });
 
-test('the served widget carries the hosts where the button is off, whatever quotes the build chose', () => {
+test('the served widget carries the hosts where the button is off and where error reports are on, whatever quotes the build chose', () => {
   for (const quote of ['"', "'", '`']) {
-    const built = Buffer.from(`a=${quote}${OFF_TOKEN}${quote};`);
-    assert.equal(withOff(built, ['b.x', 'a.x']).body.toString(), 'a=["a.x","b.x"];');
-    assert.equal(withOff(built, []).body.toString(), 'a=[];');
+    const built = Buffer.from(`a=${quote}${OFF_TOKEN}${quote};e=${quote}${ERRORS_TOKEN}${quote};`);
+    assert.equal(withHosts(built, { off: ['b.x', 'a.x'], errorsOn: ['c.x'] }).body.toString(), 'a=["a.x","b.x"];e=["c.x"];');
+    assert.equal(withHosts(built, {}).body.toString(), 'a=[];e=[];');
   }
-  const built = Buffer.from(`a=\`${OFF_TOKEN}\`;`);
-  assert.notEqual(withOff(built, []).etag, withOff(built, ['a.x']).etag);
-  assert.equal(withOff(built, ['a.x']).etag, withOff(built, ['a.x']).etag);
-  // The widget's source holds the placeholder once, as a plain string the build keeps.
+  const built = Buffer.from(`a=\`${OFF_TOKEN}\`;e=\`${ERRORS_TOKEN}\`;`);
+  assert.notEqual(withHosts(built, {}).etag, withHosts(built, { off: ['a.x'] }).etag);
+  assert.notEqual(withHosts(built, {}).etag, withHosts(built, { errorsOn: ['a.x'] }).etag);
+  assert.equal(withHosts(built, { off: ['a.x'] }).etag, withHosts(built, { off: ['a.x'] }).etag);
+  // The widget's source holds each placeholder once, as a plain string the build keeps.
   const source = readFileSync(new URL('../widget/feedback.ts', import.meta.url), 'utf8');
   assert.equal(source.split(`'${OFF_TOKEN}'`).length, 2);
+  assert.equal(source.split(`'${ERRORS_TOKEN}'`).length, 2);
 });

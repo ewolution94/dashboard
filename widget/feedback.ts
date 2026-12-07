@@ -189,9 +189,17 @@ const styles = css`
   .primary:disabled { opacity: 0.4; cursor: default; }
 `;
 
+// The hosts where error reports are on, written over this string by Dashboard's server as it serves the
+// script (server/feedback.mjs, withHosts; the switch is server/errors.mjs). Anything but a list, as in
+// `vite dev`, means off. The capture itself comes with Phase 2 of plans/error-inbox.md.
+const ERRORS_ON: unknown = '__EWO_ERRORS_ON__';
+const errorReports = Array.isArray(ERRORS_ON) && ERRORS_ON.includes(location.host);
+
 class EwoFeedback extends EwoElement {
   static styles = [styles];
   static observedAttributes = ['variant', 'label'];
+  /** Whether this app sends its script errors to Dashboard on their own. */
+  static readonly errorReports = errorReports;
 
   #kind: Kind = 'bug';
   #sending = false;
@@ -396,7 +404,7 @@ class EwoFeedback extends EwoElement {
 }
 
 // The hosts where the owner switched the button off in Dashboard: its server writes them over this
-// string as it serves the script (server/feedback.mjs, withOff). There the element is never defined, so
+// string as it serves the script (server/feedback.mjs, withHosts). There the element is never defined, so
 // each app's `.feedback:has(ewo-feedback:not(:defined))` keeps the whole row hidden.
 const OFF: unknown = '__EWO_FEEDBACK_OFF__';
 if (!(Array.isArray(OFF) && OFF.includes(location.host))) define('ewo-feedback', EwoFeedback);

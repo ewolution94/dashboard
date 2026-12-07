@@ -10,7 +10,7 @@
 //
 // The button shows in every app that has it (the catalogue's `feedback: true`) unless the owner
 // switched it off there (`feedback_off`). The script every app relays carries the hosts where it's off
-// (`withOff`), so the button stays away without a change to any app, and a report from such an app is
+// (`withHosts`), so the button stays away without a change to any app, and a report from such an app is
 // refused.
 
 import { createHash } from 'node:crypto';
@@ -57,18 +57,23 @@ const SCHEMA = `
   );
 `;
 
-/** The placeholder in the built widget (widget/feedback.ts) that `withOff` fills with the hosts. */
+/** The placeholders in the built widget (widget/feedback.ts) that `withHosts` fills with hosts. */
 export const OFF_TOKEN = '__EWO_FEEDBACK_OFF__';
-const OFF_LITERAL = new RegExp(`(["'\`])${OFF_TOKEN}\\1`, 'g');
+export const ERRORS_TOKEN = '__EWO_ERRORS_ON__';
+const literal = (token) => new RegExp(`(["'\`])${token}\\1`, 'g');
+const OFF_LITERAL = literal(OFF_TOKEN);
+const ERRORS_LITERAL = literal(ERRORS_TOKEN);
 
 /**
- * The widget as every app relays it: the built script with the hosts where the button is off written
- * in (the widget doesn't define itself there), and an ETag that changes with them.
+ * The widget as every app relays it: the built script with the hosts written in where the button is
+ * off (the widget doesn't define itself there) and where error reports are on (server/errors.mjs; the
+ * widget catches errors only there), and an ETag that changes with them.
  * @param {Buffer} built dist/widget/feedback.js
- * @param {string[]} hosts
+ * @param {{ off?: string[], errorsOn?: string[] }} hosts
  */
-export function withOff(built, hosts) {
-  const body = Buffer.from(built.toString('utf8').replace(OFF_LITERAL, () => JSON.stringify([...hosts].sort())));
+export function withHosts(built, { off = [], errorsOn = [] } = {}) {
+  const list = (hosts) => () => JSON.stringify([...hosts].sort());
+  const body = Buffer.from(built.toString('utf8').replace(OFF_LITERAL, list(off)).replace(ERRORS_LITERAL, list(errorsOn)));
   return { body, etag: `"${createHash('sha256').update(body).digest('base64url').slice(0, 16)}"` };
 }
 

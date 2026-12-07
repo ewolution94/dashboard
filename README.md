@@ -95,6 +95,34 @@ and the ETag follows), so the widget never defines `<ewo-feedback>` there and th
 `.feedback:has(ewo-feedback:not(:defined))` hides the row on the next page load; and the intake refuses
 that app's reports (403 `off`). No app changes. A page already open keeps its button until it reloads.
 
+## Errors
+
+Script errors from the apps' pages (`plans/error-inbox.md` in the workspace), through the same script
+and path as feedback, so no app's forwarder changes: the widget posts a batch to `/_f` with
+`kind: "errors"`, and `/v1/feedback` hands that kind to `server/errors.mjs`. Phase 1 (the intake) is
+built; the widget's capture and the Errors page come next.
+
+- **Scrubbed before anything else:** a URL's query and hash, e-mail addresses, numbers of five digits or
+  more and key-like runs (16+ of `[\w~.%-]`, the `cleanPath` rule; an identifier like
+  `addEventListener` stays) become `…`; 300 characters at most.
+- **Grouped** by app, scrubbed message and the top frame from the app's own scripts, by file (Vite's
+  build hash dropped) and function (a minified name of three letters or fewer left out), never line: a
+  rebuild doesn't split a group. Statuses: new, seen, fixed, ignored, and regressed, a fixed group seen
+  again from a version it wasn't seen in before the fix. Ignored keeps counting, without details.
+- **Kept per occurrence:** the message, the app's own frames (others as "extension" or "other
+  origin"), the path through `cleanPath`, version, a coarse browser, viewport, language, online, how
+  long the page was open. No IP, no user agent. Tables `error_groups`, `error_occurrences`.
+- **Limits:** 20 errors a batch, three batches per sender in ten minutes, 500 occurrences per app a
+  day (counts keep rising, details stop), 100 new groups per app a day. Occurrences go after 30 days, a
+  group 90 days after its last one (nightly). Not in the nightly snapshot.
+- **The switch:** on per app with the feedback script, `PUT /api/errors/reports/<slug>` `{ on }` (the
+  `errors_switch` table); without a choice there, the catalogue's `"errors": true` says on (the rollout
+  sets it app by app; Fundus has `"errors": false`). The script carries the hosts where reports are on
+  over the placeholder `__EWO_ERRORS_ON__`; anything but a list (as in `vite dev`) means off. Off
+  refuses the app's batches (403 `off`).
+- The page's API: `GET /api/errors` (groups, each with its last 20 occurrences, and the counts),
+  `PATCH /api/errors/<id>` `{ status?, note? }`; `/api/state` carries `errors` (counts) and `errorsOn`.
+
 ## Run it
 
 ```bash

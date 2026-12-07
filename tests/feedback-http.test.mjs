@@ -8,11 +8,13 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createAppApi, createPageApi } from '../server/api.mjs';
 import { createDashboard } from '../server/dashboard.mjs';
-import { createFeedback, withOff } from '../server/feedback.mjs';
+import { createErrors } from '../server/errors.mjs';
+import { createFeedback, ERRORS_TOKEN, withHosts } from '../server/feedback.mjs';
 import { createGuard } from '../server/guard.mjs';
 import { openStore } from '../server/store.mjs';
 
 const catalog = JSON.parse(readFileSync(new URL('../server/catalog.json', import.meta.url), 'utf8'));
+const hostOf = (slug) => catalog.apps.find((a) => a.slug === slug).host;
 
 async function serve(t, { widget = () => ({ body: Buffer.from('/* widget */'), etag: '"w1"' }), supported } = {}) {
   const dir = mkdtempSync(path.join(tmpdir(), 'dashboard-feedback-http-'));
@@ -20,8 +22,15 @@ async function serve(t, { widget = () => ({ body: Buffer.from('/* widget */'), e
   const dashboard = createDashboard(store, { catalog });
   const feedback = createFeedback(store.db, { known: (slug) => catalog.apps.some((a) => a.slug === slug), ...(supported && { supported }), log: () => {} });
   const guard = createGuard({ access: null, open: true });
-  const pageApi = createPageApi(dashboard, { feedback });
-  const appApi = createAppApi(dashboard, { feedback, widget: () => widget(feedback) });
+  const errors = createErrors(store.db, {
+    apps: () => catalog.apps.map((a) => a.slug),
+    known: (slug) => catalog.apps.some((a) => a.slug === slug),
+    supported: (slug) => catalog.apps.some((a) => a.slug === slug && a.feedback === true),
+    byDefault: (slug) => catalog.apps.some((a) => a.slug === slug && a.errors === true),
+    log: () => {},
+  });
+  const pageApi = createPageApi(dashboard, { feedback, errors });
+  const appApi = createAppApi(dashboard, { feedback, errors, widget: () => widget(feedback, errors) });
   const page = http.createServer(async (req, res) => {
     const allowed = await guard(req);
     if (!allowed.ok) return res.writeHead(allowed.status).end(allowed.text);
@@ -108,10 +117,9 @@ test('triage from the page: same-origin JSON only', async (t) => {
 
 test('the button switched off in an app: the script names its host, its reports are refused; on again, both come back', async (t) => {
   const built = Buffer.from('var off=`__EWO_FEEDBACK_OFF__`;');
-  const hostOf = (slug) => catalog.apps.find((a) => a.slug === slug).host;
   const { page, internal } = await serve(t, {
     supported: (slug) => catalog.apps.some((a) => a.slug === slug && a.feedback === true),
-    widget: (feedback) => withOff(built, feedback.off().map(hostOf)),
+    widget: (feedback) => withHosts(built, { off: feedback.off().map(hostOf) }),
   });
   const state = async () => (await (await fetch(`${page}/api/state`)).json()).feedbackOff;
   const button = (slug, body, headers) => write(`${page}/api/feedback/button/${slug}`, 'PUT', body, headers);
@@ -143,4 +151,34 @@ test('the button switched off in an app: the script names its host, its reports 
   assert.equal((await button('stichle', { show: true })).status, 200);
   assert.deepEqual(await state(), ['atrium']);
   assert.equal((await send(internal, { kind: 'bug', text: 'Back again' }, { 'x-client': 'c' })).status, 201);
+});
+
+test('a batch of script errors takes the same path, once the app’s reports are on', async (t) => {
+  const built = Buffer.from(`e=\`${ERRORS_TOKEN}\`;`);
+  const { page, internal } = await serve(t, { widget: (feedback, errors) => withHosts(built, { errorsOn: errors.on().map(hostOf) }) });
+  const errorsBatch = { kind: 'errors', path: '/t', browser: 'Safari 18 · iOS', errors: [{ message: 'Room 4815162342 not found', frames: [{ file: '/assets/index-BxY12abc.js', fn: 'join', line: 1, col: 9 }] }] };
+  assert.equal((await send(internal, errorsBatch)).status, 403, 'off until the switch or the catalogue says on');
+  assert.equal((await (await fetch(`${internal}/v1/feedback.js`)).text()), 'e=[];');
+  assert.equal((await write(`${page}/api/errors/reports/stichle`, 'PUT', { on: 'yes' })).status, 400);
+  assert.equal((await write(`${page}/api/errors/reports/census`, 'PUT', { on: true })).status, 404, 'no feedback script');
+  assert.equal((await write(`${page}/api/errors/reports/stichle`, 'POST', { on: true })).status, 405);
+  assert.equal((await write(`${page}/api/errors/reports/stichle`, 'PUT', { on: true }, { 'sec-fetch-site': 'cross-site' })).status, 403);
+  assert.equal((await write(`${page}/api/errors/reports/stichle`, 'PUT', { on: true })).status, 200);
+  assert.equal((await (await fetch(`${internal}/v1/feedback.js`)).text()), 'e=["stichle.ewolution.cloud"];');
+  assert.equal((await send(internal, errorsBatch)).status, 201);
+  assert.equal((await send(internal, { ...errorsBatch, errors: [] })).status, 400);
+  const { groups, counts } = await (await fetch(`${page}/api/errors`)).json();
+  assert.equal(groups.length, 1);
+  assert.equal(groups[0].message, 'Room … not found');
+  assert.equal(groups[0].file, '/assets/index.js');
+  assert.equal(counts.new, 1);
+  const state = await (await fetch(`${page}/api/state`)).json();
+  assert.deepEqual(state.errorsOn, ['stichle']);
+  assert.equal(state.errors.new, 1);
+  assert.equal((await write(`${page}/api/errors/${groups[0].id}`, 'PATCH', { status: 'seen' })).status, 200);
+  assert.equal((await write(`${page}/api/errors/${groups[0].id}`, 'DELETE', {})).status, 405);
+  assert.equal((await write(`${page}/api/errors/x`, 'PATCH', { status: 'seen' })).status, 404);
+  assert.equal((await (await fetch(`${page}/api/errors`)).json()).counts.seen, 1);
+  // The feedback items stay apart.
+  assert.equal((await (await fetch(`${page}/api/feedback`)).json()).items.length, 0);
 });

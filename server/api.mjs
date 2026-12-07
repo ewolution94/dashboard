@@ -14,13 +14,17 @@
 //   POST /api/feedback/<id>/split     a merged report back out as an item of its own
 //   DELETE /api/feedback/<id>         an item and its reports, gone (spam, a test)
 //   PUT  /api/feedback/button/<slug>  { show } — the feedback button in that app, shown or not
+//   GET  /api/errors                  every error group with its last occurrences, and the counts by status
+//   PATCH /api/errors/<id>            { status?, note? }
+//   PUT  /api/errors/reports/<slug>   { on } — error reports from that app, on or off
 //
 // The apps' API, on the internal port (the `ewolution` network only, never published):
 //   PUT  /v1/manifest/<slug>          the app's ewo.config.json
 //   GET  /v1/config/<slug>            { family, app } with an ETag; 304 while nothing changed
 //   GET  /v1/resolved/<slug>          the values resolved here, for an app without a server
 //   GET  /v1/draft/<slug>/<id>        { key, value, at } of a draft, for the app's preview; 404 when gone
-//   POST /v1/feedback                 a visitor's report, relayed by the app's /_f (X-Site, X-Client)
+//   POST /v1/feedback                 a visitor's report, relayed by the app's /_f (X-Site, X-Client);
+//                                     kind 'errors' is a batch of the page's script errors (errors.mjs)
 //   GET  /v1/feedback.js              the feedback button's script, relayed by the app's /_f.js
 
 const MAX_BODY = 256 * 1024;
@@ -53,14 +57,34 @@ export async function readJson(req, max = MAX_BODY) {
 const answer = (res, result, ok = (r) => r) => (result.ok ? json(res, 200, ok(result)) : json(res, result.status, { error: result.error, ...(result.problems && { problems: result.problems }), ...('current' in result && { current: result.current, rev: result.rev }) }));
 
 /** The page's API. `who(req)` names the signed-in person for the history. */
-export function createPageApi(dashboard, { who = () => null, feedback = null } = {}) {
+export function createPageApi(dashboard, { who = () => null, feedback = null, errors = null } = {}) {
   return async function api(req, res) {
     const { pathname, searchParams } = new URL(req.url, 'http://localhost');
     if (!pathname.startsWith('/api/')) return false;
     const parts = pathname.split('/').filter(Boolean).slice(1).map(decodeURIComponent);
     const method = req.method;
     try {
-      if (parts[0] === 'state' && parts.length === 1 && method === 'GET') return json(res, 200, { ...dashboard.state(), ...(feedback && { feedback: feedback.counts(), feedbackOff: feedback.off() }) });
+      if (parts[0] === 'state' && parts.length === 1 && method === 'GET') {
+        return json(res, 200, {
+          ...dashboard.state(),
+          ...(feedback && { feedback: feedback.counts(), feedbackOff: feedback.off() }),
+          ...(errors && { errors: errors.counts(), errorsOn: errors.on() }),
+        });
+      }
+      if (parts[0] === 'errors' && errors) {
+        if (parts.length === 1 && method === 'GET') return json(res, 200, { groups: errors.list(), counts: errors.counts() });
+        if (parts[1] === 'reports' && parts.length === 3) {
+          if (method !== 'PUT') return json(res, 405, { error: 'method' });
+          if (!SLUG.test(parts[2])) return json(res, 404, { error: 'not-found' });
+          const body = await readJson(req);
+          if (typeof body?.on !== 'boolean') return json(res, 400, { error: 'no-on' });
+          return answer(res, errors.setOn(parts[2], body.on));
+        }
+        const id = Number(parts[1]);
+        if (!Number.isInteger(id) || id < 1 || parts.length > 2) return json(res, 404, { error: 'not-found' });
+        if (method === 'PATCH') return answer(res, errors.update(id, await readJson(req)));
+        return json(res, 405, { error: 'method' });
+      }
       if (parts[0] === 'feedback' && feedback) {
         if (parts.length === 1 && method === 'GET') return json(res, 200, { items: feedback.list(), counts: feedback.counts() });
         if (parts[1] === 'button' && parts.length === 3) {
@@ -116,7 +140,7 @@ export function createPageApi(dashboard, { who = () => null, feedback = null } =
         if (!SLUG.test(parts[1])) return json(res, 404, { error: 'not-found' });
         return answer(res, dashboard.forget(parts[1]));
       }
-      return json(res, parts[0] && ['state', 'history', 'values', 'revert', 'drafts', 'feedback', 'apps'].includes(parts[0]) ? 405 : 404, { error: 'not-found' });
+      return json(res, parts[0] && ['state', 'history', 'values', 'revert', 'drafts', 'feedback', 'errors', 'apps'].includes(parts[0]) ? 405 : 404, { error: 'not-found' });
     } catch (error) {
       if (error.status) return json(res, error.status, { error: error.message });
       throw error;
@@ -132,7 +156,7 @@ const FEEDBACK_BODY = 16 * 1024;
  * The apps' API, for the internal port. `widget()` gives the feedback button's script as
  * `{ body, etag }`, or null before it's built.
  */
-export function createAppApi(dashboard, { feedback = null, widget = () => null } = {}) {
+export function createAppApi(dashboard, { feedback = null, errors = null, widget = () => null } = {}) {
   return async function api(req, res) {
     const { pathname } = new URL(req.url, 'http://localhost');
     if (pathname === '/v1/feedback.js' && feedback) {
@@ -150,7 +174,15 @@ export function createAppApi(dashboard, { feedback = null, widget = () => null }
       const slug = String(req.headers['x-site'] ?? '');
       if (!SLUG.test(slug)) return json(res, 400, { error: 'no-site' });
       try {
-        const result = feedback.intake(slug, await readJson(req, FEEDBACK_BODY), { client: String(req.headers['x-client'] ?? '') });
+        const body = await readJson(req, FEEDBACK_BODY);
+        const client = String(req.headers['x-client'] ?? '');
+        // The same path carries the page's script errors, so no app's forwarder needs to change.
+        if (body?.kind === 'errors') {
+          if (!errors) return json(res, 400, { error: 'bad-kind' });
+          const result = errors.intake(slug, body, { client });
+          return result.ok ? json(res, 201, { ok: true }) : json(res, result.status, { error: result.error });
+        }
+        const result = feedback.intake(slug, body, { client });
         return result.ok ? json(res, 201, { ok: true }) : json(res, result.status, { error: result.error });
       } catch (error) {
         if (error.status) return json(res, error.status, { error: error.message });
