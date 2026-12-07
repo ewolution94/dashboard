@@ -125,7 +125,7 @@ and path as feedback, so no app's forwarder changes: the widget posts a batch to
   group 90 days after its last one (nightly). Not in the nightly snapshot.
 - **The switch:** on per app with the feedback script, `PUT /api/errors/reports/<slug>` `{ on }` (the
   `errors_switch` table); without a choice there, the catalogue's `"errors": true` says on (the rollout
-  sets it app by app; Fundus has `"errors": false`). The script carries the hosts where reports are on
+  sets it app by app: Pitcher alone since 2026-12-07, the pilot week; Fundus has `"errors": false`). The script carries the hosts where reports are on
   over the placeholder `__EWO_ERRORS_ON__`; anything but a list (as in `vite dev`) means off. Off
   refuses the app's batches (403 `off`).
 - **The Errors page** (`src/components/Errors.svelte`, the sidebar counts new and regressed): the

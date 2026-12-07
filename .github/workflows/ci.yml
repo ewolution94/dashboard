@@ -124,13 +124,13 @@ jobs:
           errors='{"kind":"errors","path":"/t","errors":[{"message":"Room 4815162342 not found","frames":[{"file":"/assets/index-BxY12abc.js","fn":"join","line":1,"col":9}]}]}'
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' -H 'x-site: stichle' -H 'x-client: ci-errors' --data "$errors" $apps/v1/feedback)" = 403
           test "$(curl -s -o /dev/null -w '%{http_code}' -X PUT -H 'content-type: application/json' -H 'sec-fetch-site: same-origin' --data '{"on":true}' $base/api/errors/reports/stichle)" = 200
-          curl -sf $apps/v1/feedback.js | grep -q '\["stichle.ewolution.cloud"\]'
+          curl -sf $apps/v1/feedback.js | grep -q '\["pitcher.ewolution.cloud","stichle.ewolution.cloud"\]'
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' -H 'x-site: stichle' -H 'x-client: ci-errors' --data "$errors" $apps/v1/feedback)" = 201
           curl -sf $base/api/errors | grep -q '"message":"Room … not found"'
           curl -sf $base/api/errors | grep -q '"deploys":\[\]'
           curl -sf $base/api/errors/1 | grep -q '"times":\[\['
           curl -sf $base/errors/reports | grep -q '<div id="app">'
-          curl -sf $base/api/state | grep -q '"errorsOn":\["stichle"\]'
+          curl -sf $base/api/state | grep -q '"errorsOn":\["pitcher","stichle"\]'
           test "$(curl -s -o /dev/null -w '%{http_code}' -X PUT -H 'content-type: application/json' -H 'sec-fetch-site: same-origin' --data '{"on":false}' $base/api/errors/reports/stichle)" = 200
           curl -sI $base/ | grep -qi "content-security-policy: default-src 'self'"
           curl -sI $base/ | grep -i "content-security-policy" | grep -q "connect-src 'self';"

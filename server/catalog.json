@@ -121,7 +121,8 @@
       "name": "Pitcher",
       "host": "pitcher.ewolution.cloud",
       "group": "web",
-      "feedback": true
+      "feedback": true,
+      "errors": true
     },
     {
       "slug": "fundus",
