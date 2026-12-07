@@ -17,6 +17,7 @@ import { fileURLToPath } from 'node:url';
 import { createAccess } from './access.mjs';
 import { createAppApi, createPageApi, json } from './api.mjs';
 import { createDashboard } from './dashboard.mjs';
+import { createAlerts } from './alerts.mjs';
 import { createDeploys } from './deploys.mjs';
 import { createErrors } from './errors.mjs';
 import { bugReports, createFeedback, withHosts } from './feedback.mjs';
@@ -97,6 +98,10 @@ const feedback = createFeedback(store.db, {
   supported: (slug) => catalog.apps.some((a) => a.slug === slug && a.feedback === true),
 });
 feedback.prune();
+// Census's internal port on the same network: the deploys beside the errors, and the Telegram ping
+// for a group that is new or came back within the hour after a deploy.
+const census = env.DASHBOARD_CENSUS ?? 'http://census:4901';
+const alerts = createAlerts({ url: census, group: (id) => errors.group(id) });
 // Script errors from the same apps' pages, through the same script and path (plans/error-inbox.md).
 const errors = createErrors(store.db, {
   apps: () => catalog.apps.map((a) => a.slug),
@@ -104,10 +109,10 @@ const errors = createErrors(store.db, {
   supported: (slug) => catalog.apps.some((a) => a.slug === slug && a.feedback === true),
   byDefault: (slug) => catalog.apps.some((a) => a.slug === slug && a.errors === true),
   bugReports: (slug) => bugReports(feedback, slug),
+  onAlert: (slug, alert) => alerts.add(slug, alert),
 });
 errors.prune();
-// The deploys beside the errors, from Census's internal port on the same network.
-const deploys = createDeploys({ url: env.DASHBOARD_CENSUS ?? 'http://census:4901' });
+const deploys = createDeploys({ url: census });
 // The feedback button's script, built beside the page (widget/feedback.ts) and relayed by every
 // app's /_f.js; read once, then served with the hosts written in where the owner switched the button
 // off and where error reports are on.

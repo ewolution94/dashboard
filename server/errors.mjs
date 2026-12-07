@@ -253,8 +253,10 @@ function toOccurrence(row) {
  *   apps: the catalogue's slugs; known: a catalogue app; supported: carries the feedback script (the catalogue's `feedback`);
  *   byDefault: reports on without a choice made on the switch (the catalogue's `errors`);
  *   bugReports: an app's feedback items with the errors their reports carried, to match a group
+ *   onAlert: told of each group that a batch made new or brought back (regressed), after it is stored;
+ *     ignored groups never; Census's Telegram ping (server/alerts.mjs)
  */
-export function createErrors(db, { apps = () => [], known = () => true, supported = () => true, byDefault = () => false, bugReports = () => [], now = () => new Date(), log = console.log } = {}) {
+export function createErrors(db, { apps = () => [], known = () => true, supported = () => true, byDefault = () => false, bugReports = () => [], onAlert = () => {}, now = () => new Date(), log = console.log } = {}) {
   db.exec(SCHEMA);
   // Phase 3 added when a group came back (the deploy it came back after).
   if (!db.prepare('PRAGMA table_info(error_groups)').all().some((c) => c.name === 'regressed_at')) db.exec('ALTER TABLE error_groups ADD COLUMN regressed_at TEXT');
@@ -333,6 +335,7 @@ export function createErrors(db, { apps = () => [], known = () => true, supporte
       const day = new Date(now().getTime() - DAY).toISOString();
       let kept = 0;
       let dropped = 0;
+      const alerts = [];
       transaction(() => {
         let room = ERROR_LIMITS.perAppDay - q.occurrencesSince.get(slug, day).n;
         let newGroups = ERROR_LIMITS.newGroupsPerAppDay - q.groupsSince.get(slug, day).n;
@@ -350,8 +353,11 @@ export function createErrors(db, { apps = () => [], known = () => true, supporte
             const status = q.ignored.get(slug, error.message) ? 'ignored' : 'new';
             const { lastInsertRowid } = q.addGroup.run({ app: slug, fingerprint: key, type: error.type, message: error.message, file, fn, count: error.count, at, status });
             group = { id: Number(lastInsertRowid), status, fresh: true };
+            if (status === 'new') alerts.push({ id: group.id, status, at });
           } else {
-            q.hit.run({ id: group.id, count: error.count, at, status: comesBack(group, batch.version) ? 'regressed' : group.status });
+            const back = comesBack(group, batch.version);
+            q.hit.run({ id: group.id, count: error.count, at, status: back ? 'regressed' : group.status });
+            if (back) alerts.push({ id: group.id, status: 'regressed', at });
           }
           // An ignored group stays quiet: its count rises, its details aren't kept.
           if (group.status === 'ignored' || room <= 0) continue;
@@ -362,6 +368,13 @@ export function createErrors(db, { apps = () => [], known = () => true, supporte
         }
       });
       if (dropped) log(`errors: ${dropped} new groups from ${slug} dropped (over ${ERROR_LIMITS.newGroupsPerAppDay} today)`);
+      for (const alert of alerts) {
+        try {
+          onAlert(slug, alert);
+        } catch (error) {
+          log(`errors: alert for group ${alert.id} failed (${error.message})`);
+        }
+      }
       return { ok: true, kept };
     },
 
@@ -417,6 +430,12 @@ export function createErrors(db, { apps = () => [], known = () => true, supporte
       });
       log(`errors: messages like group ${id} from ${row.app} ignored (${n} groups)`);
       return { ok: true, groups: n };
+    },
+
+    /** One group as the list has it, without occurrences; null when it's gone. */
+    group(id) {
+      const row = q.get.get(id);
+      return row ? toGroup(row) : null;
     },
 
     counts() {
