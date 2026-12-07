@@ -127,6 +127,9 @@ jobs:
           curl -sf $apps/v1/feedback.js | grep -q '\["stichle.ewolution.cloud"\]'
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' -H 'x-site: stichle' -H 'x-client: ci-errors' --data "$errors" $apps/v1/feedback)" = 201
           curl -sf $base/api/errors | grep -q '"message":"Room … not found"'
+          curl -sf $base/api/errors | grep -q '"deploys":\[\]'
+          curl -sf $base/api/errors/1 | grep -q '"times":\[\['
+          curl -sf $base/errors/reports | grep -q '<div id="app">'
           curl -sf $base/api/state | grep -q '"errorsOn":\["stichle"\]'
           test "$(curl -s -o /dev/null -w '%{http_code}' -X PUT -H 'content-type: application/json' -H 'sec-fetch-site: same-origin' --data '{"on":false}' $base/api/errors/reports/stichle)" = 200
           curl -sI $base/ | grep -qi "content-security-policy: default-src 'self'"

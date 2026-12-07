@@ -99,8 +99,7 @@ that app's reports (403 `off`). No app changes. A page already open keeps its bu
 
 Script errors from the apps' pages (`plans/error-inbox.md` in the workspace), through the same script
 and path as feedback, so no app's forwarder changes: the widget posts a batch to `/_f` with
-`kind: "errors"`, and `/v1/feedback` hands that kind to `server/errors.mjs`. The intake and the
-capture are built; the Errors page comes next.
+`kind: "errors"`, and `/v1/feedback` hands that kind to `server/errors.mjs`.
 
 - **Caught in the widget** (`widget/capture.ts`), only where the app's reports are on: `error`,
   `unhandledrejection`, Vite's `vite:preloadError` (a chunk that didn't load; WebKit fires no rejection
@@ -129,8 +128,21 @@ capture are built; the Errors page comes next.
   sets it app by app; Fundus has `"errors": false`). The script carries the hosts where reports are on
   over the placeholder `__EWO_ERRORS_ON__`; anything but a list (as in `vite dev`) means off. Off
   refuses the app's batches (403 `off`).
-- The page's API: `GET /api/errors` (groups, each with its last 20 occurrences, and the counts),
-  `PATCH /api/errors/<id>` `{ status?, note? }`; `/api/state` carries `errors` (counts) and `errorsOn`.
+- **The Errors page** (`src/components/Errors.svelte`, the sidebar counts new and regressed): the
+  deploys first, each with its release notes, a verdict (came back, n new, clean) and the app's errors
+  the day before → since; clicking one filters the groups to those that began within a day after it.
+  Then the groups (status, app, message, its own top frame, seven days of counts), filtered by status,
+  time and text. A group opens in place: what happened in one sentence, a chart by quarter hour around
+  its deploy (or by three hours over the week), the stack, the last occurrences, the facts, a bug report
+  of the same app whose error lines carry the message, status and note. "Copy for a session" puts the
+  groups shown on the clipboard as Markdown. "Ignore messages like this" ignores every group of the app
+  with that message and the ones still to come (`error_ignores`). `/errors/reports` holds the switches.
+- **Deploys from Census** (`server/deploys.mjs`): `GET /v1/deploys?since=` on Census's internal port
+  (`DASHBOARD_CENSUS`), read every five minutes; without Census the page shows none.
+- The page's API: `GET /api/errors` (groups, each with its last 20 occurrences and hourly counts, the
+  counts, and the deploys with `before` and `since`), `GET /api/errors/<id>` (times, facts, the matching
+  bug), `PATCH /api/errors/<id>` `{ status?, note? }`, `POST /api/errors/<id>/ignore-like`;
+  `/api/state` carries `errors` (counts) and `errorsOn`.
 
 ## Run it
 
@@ -152,6 +164,7 @@ npm run build && DASHBOARD_OPEN=1 DASHBOARD_DATA=.dev/prod npm start   # the pro
 | `DASHBOARD_ACCESS_TEAM`, `DASHBOARD_ACCESS_AUD` | — | Cloudflare Access; without them every page request gets 503 |
 | `DASHBOARD_OPEN` | — | `1` turns the Access check off (local only) |
 | `DASHBOARD_OPS` | — | a JSON file with each app's state and last deploy, until Pulse feeds it |
+| `DASHBOARD_CENSUS` | `http://census:4901` | Census's internal port, for the deploys beside the errors; empty: none |
 | `DASHBOARD_MANIFESTS` | the catalogue's | `slug=url,…` in place of a catalogue `manifest` URL (a local landing, CI's smoke test) |
 
 Folio's elements and helpers are vendored: in Folio, `npm run vendor -- dashboard`.

@@ -199,3 +199,83 @@ test('occurrences go after 30 days, a group 90 days after its last one', (t) => 
   assert.deepEqual(errors.prune(), { occurrences: 1, groups: 1 });
   assert.deepEqual(errors.list().map((g) => g.app), ['pitcher']);
 });
+
+test('an open group: its times, the facts, the last occurrences newest first, and a bug report that matches', (t) => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'dashboard-errors-'));
+  const store = openStore(path.join(dir, 'dashboard.db'));
+  t.after(() => (store.close(), rmSync(dir, { recursive: true })));
+  const clock = { now: new Date('2026-12-07T12:00:00Z') };
+  const errors = createErrors(store.db, {
+    known: () => true,
+    byDefault: () => true,
+    now: () => clock.now,
+    log: () => {},
+    bugReports: (slug) => (slug === 'stichle' ? [{ id: 7, status: 'new', text: '\nThe table goes blank.\nOn the iPhone.', errors: ["TypeError: Cannot read properties of undefined (reading 'addEventListener') (index-BxY12abc.js:1)"] }] : []),
+  });
+  errors.intake('stichle', batch([error({ count: 2 })]), { client: 'a' });
+  later(clock, 15 * MIN);
+  errors.intake('stichle', batch([error()], { viewport: '1512×900', online: false, openFor: 5_000, browser: 'Chrome 131 · Android', version: '9f8e7d6' }), { client: 'b' });
+  const [group] = errors.list();
+  const open = errors.detail(group.id);
+  assert.deepEqual(open.times, [['2026-12-07T12:00:00.000Z', 2], ['2026-12-07T12:15:00.000Z', 1]]);
+  assert.equal(open.facts.total, 3);
+  assert.deepEqual(open.facts.screens, [['phone', 2], ['desktop', 1]]);
+  assert.deepEqual(open.facts.browsers, [['Safari 18 · iOS', 2], ['Chrome 131 · Android', 1]]);
+  assert.equal(open.facts.online, 2);
+  assert.deepEqual(open.facts.versions, [['1a2b3c4', 2], ['9f8e7d6', 1]]);
+  assert.equal(open.occurrences[0].browser, 'Chrome 131 · Android', 'newest first');
+  assert.deepEqual(open.bug, { id: 7, status: 'new', text: 'The table goes blank.' });
+  assert.equal(errors.detail(999), null);
+  errors.intake('pitcher', batch([error({ message: 'Something else entirely broke' })]), { client: 'c' });
+  assert.equal(errors.detail(errors.list().find((g) => g.app === 'pitcher').id).bug, null, 'another app’s reports never match');
+});
+
+test('a regressed group remembers when it came back', (t) => {
+  const { errors, clock } = open(t);
+  errors.intake('stichle', batch(), { client: 'a' });
+  const id = errors.list()[0].id;
+  errors.update(id, { status: 'fixed' });
+  later(clock, DAY);
+  errors.intake('stichle', batch([error()], { version: '9f8e7d6' }), { client: 'b' });
+  assert.equal(errors.list()[0].regressedAt, clock.now.toISOString());
+  later(clock, MIN);
+  errors.intake('stichle', batch([error()], { version: '9f8e7d6' }), { client: 'c' });
+  assert.equal(errors.list()[0].regressedAt, new Date(clock.now.getTime() - MIN).toISOString(), 'the first time, not the latest');
+});
+
+test('each deploy gets its app’s errors the day before and since, up to its next deploy', (t) => {
+  const { errors, clock } = open(t);
+  errors.intake('stichle', batch([error({ count: 4 })]), { client: 'a' }); // 12:00
+  later(clock, 2 * 3600_000);
+  errors.intake('stichle', batch([error({ count: 3 })]), { client: 'b' }); // 14:00
+  errors.intake('pitcher', batch([error({ count: 9 })]), { client: 'c' });
+  later(clock, 2 * 3600_000);
+  errors.intake('stichle', batch(), { client: 'd' }); // 16:00
+  const deploys = [
+    { app: 'stichle', at: '2026-12-07T15:00:00.000Z', ok: true, notes: [] },
+    { app: 'stichle', at: '2026-12-07T13:00:00.000Z', ok: true, notes: ['Cards drop back.'] },
+    { app: 'cantina', at: '2026-12-07T13:00:00.000Z', ok: true, notes: [] },
+  ];
+  assert.deepEqual(errors.aroundDeploys(deploys).map((d) => [d.app, d.at.slice(11, 16), d.before, d.since]), [
+    ['stichle', '15:00', 7, 1],
+    ['stichle', '13:00', 4, 3],
+    ['cantina', '13:00', 0, 0],
+  ]);
+  assert.deepEqual(errors.aroundDeploys(deploys)[1].notes, ['Cards drop back.']);
+});
+
+test('ignore messages like this: the group, its twins from the app, and the next ones', (t) => {
+  const { errors, clock } = open(t);
+  errors.intake('stichle', batch(), { client: 'a' });
+  errors.intake('stichle', batch([error({ frames: [{ file: '/assets/other-Qq77ZZ0p.js', fn: 'boot', line: 1, col: 1 }] })]), { client: 'b' });
+  errors.intake('pitcher', batch(), { client: 'c' });
+  const [one] = errors.list().filter((g) => g.app === 'stichle');
+  assert.deepEqual(errors.ignoreLike(one.id), { ok: true, groups: 2 });
+  assert.deepEqual(errors.list().map((g) => `${g.app} ${g.status}`).sort(), ['pitcher new', 'stichle ignored', 'stichle ignored']);
+  later(clock, MIN);
+  errors.intake('stichle', batch([error({ frames: [{ file: '/assets/third-Zz11YY0p.js', fn: 'later', line: 1, col: 1 }] })]), { client: 'd' });
+  assert.equal(errors.list().filter((g) => g.app === 'stichle').length, 3);
+  assert.ok(errors.list().filter((g) => g.app === 'stichle').every((g) => g.status === 'ignored'), 'a new group with that message starts ignored');
+  assert.deepEqual(errors.counts(), { new: 1, seen: 0, fixed: 0, ignored: 3, regressed: 0 });
+  assert.deepEqual(errors.ignoreLike(999), { ok: false, status: 404, error: 'not-found' });
+});

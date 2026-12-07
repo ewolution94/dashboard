@@ -18,6 +18,8 @@ export interface AppInfo {
   seen: { at: string; etag: string } | null;
   /** The app has the feedback button (it relays /_f.js); the owner can switch it off there. */
   feedback?: boolean;
+  /** Error reports on without a choice made on the Error reports page (the rollout sets it app by app). */
+  errors?: boolean;
   /** Only for an app that isn't in the catalogue: why it can't be forgotten, or null when it can. */
   keep?: Keep | null;
 }
@@ -41,6 +43,81 @@ export interface State {
   feedback?: FeedbackCounts;
   /** The apps where the feedback button is switched off. */
   feedbackOff?: string[];
+  /** Error groups by status. */
+  errors?: ErrorCounts;
+  /** The apps whose pages send their script errors. */
+  errorsOn?: string[];
+}
+
+export type ErrorStatus = 'new' | 'seen' | 'fixed' | 'ignored' | 'regressed';
+export type ErrorCounts = Record<ErrorStatus, number>;
+
+export interface ErrorFrame {
+  file: string;
+  fn?: string;
+  line?: number;
+  col?: number;
+}
+
+export interface ErrorOccurrence {
+  at: string;
+  count: number;
+  version: string | null;
+  message?: string;
+  frames?: ErrorFrame[];
+  path?: string;
+  viewport?: string;
+  lang?: string;
+  browser?: string;
+  online?: boolean;
+  openFor?: number;
+}
+
+export interface ErrorGroup {
+  id: number;
+  app: string;
+  type: 'error' | 'rejection' | 'chunk';
+  message: string;
+  file: string | null;
+  fn: string | null;
+  count: number;
+  firstAt: string;
+  lastAt: string;
+  status: ErrorStatus;
+  note: string;
+  fixedAt: string | null;
+  regressedAt: string | null;
+  updatedAt: string;
+  /** Errors per hour over the 30 days kept: [ISO hour, count]. */
+  hours: [string, number][];
+  occurrences: ErrorOccurrence[];
+}
+
+export interface ErrorFacts {
+  total: number;
+  pages: [string, number][];
+  browsers: [string, number][];
+  screens: [string, number][];
+  versions: [string, number][];
+  online: number | null;
+  openFor: number | null;
+}
+
+export interface ErrorDetail extends Omit<ErrorGroup, 'hours'> {
+  /** Every occurrence kept: [ISO time, count]. */
+  times: [string, number][];
+  facts: ErrorFacts;
+  bug: { id: number; status: FeedbackStatus; text: string } | null;
+}
+
+export interface Deploy {
+  app: string;
+  at: string;
+  ok: boolean;
+  notes: string[];
+  /** Errors on the app's pages the day before, and since (to its next deploy or now). */
+  before: number;
+  since: number;
 }
 
 export type FeedbackKind = 'bug' | 'idea';
@@ -132,6 +209,17 @@ export const splitFeedback = (id: number) => call<{ ok: true }>(`/api/feedback/$
 export const putFeedbackButton = (slug: string, show: boolean) => call<{ ok: true }>(`/api/feedback/button/${encodeURIComponent(slug)}`, { method: 'PUT', body: JSON.stringify({ show }) });
 
 export const deleteFeedback = (id: number) => call<{ ok: true }>(`/api/feedback/${id}`, { method: 'DELETE', body: '{}' });
+
+export const getErrors = () => call<{ groups: ErrorGroup[]; counts: ErrorCounts; deploys: Deploy[] }>('/api/errors');
+
+export const getError = (id: number) => call<ErrorDetail>(`/api/errors/${id}`);
+
+export const updateError = (id: number, change: { status?: Exclude<ErrorStatus, 'regressed'>; note?: string }) =>
+  call<{ ok: true }>(`/api/errors/${id}`, { method: 'PATCH', body: JSON.stringify(change) });
+
+export const ignoreLike = (id: number) => call<{ ok: true; groups: number }>(`/api/errors/${id}/ignore-like`, { method: 'POST', body: '{}' });
+
+export const putErrorReports = (slug: string, on: boolean) => call<{ ok: true }>(`/api/errors/reports/${encodeURIComponent(slug)}`, { method: 'PUT', body: JSON.stringify({ on }) });
 
 /** A renamed or retired app's row goes; the server checks it may (AppInfo.keep). */
 export const forgetApp = (slug: string) => call<{ ok: true }>(`/api/apps/${encodeURIComponent(slug)}`, { method: 'DELETE', body: '{}' });

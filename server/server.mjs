@@ -17,8 +17,9 @@ import { fileURLToPath } from 'node:url';
 import { createAccess } from './access.mjs';
 import { createAppApi, createPageApi, json } from './api.mjs';
 import { createDashboard } from './dashboard.mjs';
+import { createDeploys } from './deploys.mjs';
 import { createErrors } from './errors.mjs';
-import { createFeedback, withHosts } from './feedback.mjs';
+import { bugReports, createFeedback, withHosts } from './feedback.mjs';
 import { createGuard } from './guard.mjs';
 import { EVERY_MS, RETRY_MS, createManifestReader, manifestSources } from './manifests.mjs';
 import { openStore } from './store.mjs';
@@ -102,8 +103,11 @@ const errors = createErrors(store.db, {
   known: (slug) => catalog.apps.some((a) => a.slug === slug),
   supported: (slug) => catalog.apps.some((a) => a.slug === slug && a.feedback === true),
   byDefault: (slug) => catalog.apps.some((a) => a.slug === slug && a.errors === true),
+  bugReports: (slug) => bugReports(feedback, slug),
 });
 errors.prune();
+// The deploys beside the errors, from Census's internal port on the same network.
+const deploys = createDeploys({ url: env.DASHBOARD_CENSUS ?? 'http://census:4901' });
 // The feedback button's script, built beside the page (widget/feedback.ts) and relayed by every
 // app's /_f.js; read once, then served with the hosts written in where the owner switched the button
 // off and where error reports are on.
@@ -125,7 +129,7 @@ function widget() {
   return served.script;
 }
 const signedIn = new WeakMap();
-const pageApi = createPageApi(dashboard, { who: (req) => signedIn.get(req) ?? null, feedback, errors });
+const pageApi = createPageApi(dashboard, { who: (req) => signedIn.get(req) ?? null, feedback, errors, deploys });
 const appApi = createAppApi(dashboard, { feedback, errors, widget });
 const compressed = new Map();
 

@@ -18,8 +18,9 @@
     return (keys ?? Object.keys(values)).filter((k) => k in values).length;
   };
   const layouts = $derived(apps.flatMap((app) => pagesOf(app.manifest).map((page) => ({ app, page }))));
-  // The button's page is part of Feedback.
-  const current = (path: string) => (route.name === 'feedbackButton' ? '/feedback' : pathOf(route)) === path;
+  // The button's page is part of Feedback, the reports' switches part of Errors.
+  const current = (path: string) => (route.name === 'feedbackButton' ? '/feedback' : route.name === 'errorReports' ? '/errors' : pathOf(route)) === path;
+  const newErrors = $derived((data.state?.errors?.new ?? 0) + (data.state?.errors?.regressed ?? 0));
 </script>
 
 <aside class="side">
@@ -34,6 +35,9 @@
     </a>
     <a href="/feedback" onclick={router.follow} aria-current={current('/feedback') ? 'page' : undefined}>
       <span class="nl">{t('nav.feedback')}</span>{#if data.state?.feedback?.new}<span class="n new">{t('nav.newCount', { count: data.state.feedback.new })}</span>{/if}
+    </a>
+    <a href="/errors" onclick={router.follow} aria-current={current('/errors') ? 'page' : undefined}>
+      <span class="nl">{t('nav.errors')}</span>{#if newErrors}<span class="n new">{t('nav.newCount', { count: newErrors })}</span>{/if}
     </a>
     <a href="/history" onclick={router.follow} aria-current={current('/history') ? 'page' : undefined}>
       <span class="nl">{t('nav.history')}</span>{#if data.rev}<span class="n">{data.rev}</span>{/if}

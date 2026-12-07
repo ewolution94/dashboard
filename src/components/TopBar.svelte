@@ -11,15 +11,17 @@
 
   const route = $derived(router.route);
   const layouts = $derived((data.state?.apps ?? []).flatMap((app) => pagesOf(app.manifest).map((page) => ({ path: `/apps/${app.slug}/${page.id}`, label: tx(page.title) }))));
+  const newErrors = $derived((data.state?.errors?.new ?? 0) + (data.state?.errors?.regressed ?? 0));
   const tabs = $derived([
     { path: '/', label: t('nav.overview') },
     { path: '/family', label: t('nav.family') },
     { path: '/feedback', label: data.state?.feedback?.new ? `${t('nav.feedback')} · ${data.state.feedback.new}` : t('nav.feedback') },
+    { path: '/errors', label: newErrors ? `${t('nav.errors')} · ${newErrors}` : t('nav.errors') },
     ...layouts,
     { path: '/history', label: t('nav.history') },
   ]);
-  // The button's page is part of Feedback.
-  const here = $derived(route.name === 'feedbackButton' ? '/feedback' : pathOf(route));
+  // The button's page is part of Feedback, the reports' switches part of Errors.
+  const here = $derived(route.name === 'feedbackButton' ? '/feedback' : route.name === 'errorReports' ? '/errors' : pathOf(route));
   const inApp = $derived(route.name === 'app' || route.name === 'page');
   let strip: HTMLElement | undefined = $state();
 

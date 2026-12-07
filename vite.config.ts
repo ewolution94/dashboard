@@ -8,10 +8,11 @@ import { createDashboard } from './server/dashboard.mjs';
 // @ts-expect-error: as above
 import { openStore } from './server/store.mjs';
 // @ts-expect-error: as above
+import { createDeploys } from './server/deploys.mjs';
 import { createErrors } from './server/errors.mjs';
-import { createFeedback, withHosts } from './server/feedback.mjs';
+import { bugReports, createFeedback, withHosts } from './server/feedback.mjs';
 // @ts-expect-error: as above
-import { opsFixture, seedFeedback, seedMock } from './server/mock.mjs';
+import { opsFixture, seedErrors, seedFeedback, seedMock } from './server/mock.mjs';
 
 // The dev server answers /api (the page's API) and /v1 (the apps' API, on its own port in
 // production) with the same code as production. `npm run dev` keeps its database in .dev/data, empty
@@ -33,7 +34,11 @@ function dashboardRoutes(): Plugin {
       known: (slug: string) => catalog.apps.some((a: Entry) => a.slug === slug),
       supported: (slug: string) => catalog.apps.some((a: Entry) => a.slug === slug && a.feedback === true),
     });
+    // The mock's clock moves while it seeds a week of errors; otherwise it's the real one.
+    const clock: { now: Date | null } = { now: null };
     const errors = createErrors(store.db, {
+      now: () => clock.now ?? new Date(),
+      bugReports: (slug: string) => bugReports(feedback, slug),
       apps: () => catalog.apps.map((a: Entry) => a.slug),
       known: (slug: string) => catalog.apps.some((a: Entry) => a.slug === slug),
       supported: (slug: string) => catalog.apps.some((a: Entry) => a.slug === slug && a.feedback === true),
@@ -41,6 +46,8 @@ function dashboardRoutes(): Plugin {
     });
     if (mock) seedMock(dashboard, { examples: process.env.DASHBOARD_EXAMPLES !== '0' });
     if (mock && process.env.DASHBOARD_EXAMPLES !== '0') seedFeedback(feedback);
+    const fixture = mock && process.env.DASHBOARD_EXAMPLES !== '0' ? seedErrors(errors, clock) : undefined;
+    const deploys = createDeploys({ url: process.env.DASHBOARD_CENSUS ?? '', ...(mock && { fixture: fixture ?? (() => []) }) });
     // The widget as `npm run build` last made it (dist/widget/feedback.js), for /v1/feedback.js.
     const widget = () => {
       const file = new URL('./dist/widget/feedback.js', import.meta.url);
@@ -48,7 +55,7 @@ function dashboardRoutes(): Plugin {
       const host = (slug: string) => catalog.apps.find((a: Entry) => a.slug === slug)?.host ?? [];
       return withHosts(readFileSync(file), { off: feedback.off().flatMap(host), errorsOn: errors.on().flatMap(host) });
     };
-    routes = [createPageApi(dashboard, { who: () => 'dev@localhost', feedback, errors }), createAppApi(dashboard, { feedback, errors, widget })];
+    routes = [createPageApi(dashboard, { who: () => 'dev@localhost', feedback, errors, deploys }), createAppApi(dashboard, { feedback, errors, widget })];
     return routes;
   };
   const middleware = async (req: any, res: any, next: (error?: unknown) => void) => {

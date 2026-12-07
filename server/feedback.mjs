@@ -297,3 +297,11 @@ export function createFeedback(db, { known = () => true, supported = () => true,
     },
   };
 }
+
+/** An app's feedback items with the errors their reports carried, for an error group to find its bug report. */
+export function bugReports(feedback, slug) {
+  return feedback
+    .list()
+    .filter((item) => item.apps.includes(slug) && item.kind === 'bug')
+    .map((item) => ({ id: item.id, status: item.status, text: item.reports[0].text, errors: item.reports.flatMap((r) => r.context.errors ?? []) }));
+}

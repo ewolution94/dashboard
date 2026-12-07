@@ -14,8 +14,11 @@
 //   POST /api/feedback/<id>/split     a merged report back out as an item of its own
 //   DELETE /api/feedback/<id>         an item and its reports, gone (spam, a test)
 //   PUT  /api/feedback/button/<slug>  { show } — the feedback button in that app, shown or not
-//   GET  /api/errors                  every error group with its last occurrences, and the counts by status
+//   GET  /api/errors                  every error group (its last occurrences, errors per hour), the counts
+//                                     by status, and the deploys of 30 days with the errors around each
+//   GET  /api/errors/<id>             one group opened: every occurrence's time, the facts, a matching bug
 //   PATCH /api/errors/<id>            { status?, note? }
+//   POST /api/errors/<id>/ignore-like ignores this message from this app, now and from now on
 //   PUT  /api/errors/reports/<slug>   { on } — error reports from that app, on or off
 //
 // The apps' API, on the internal port (the `ewolution` network only, never published):
@@ -57,7 +60,7 @@ export async function readJson(req, max = MAX_BODY) {
 const answer = (res, result, ok = (r) => r) => (result.ok ? json(res, 200, ok(result)) : json(res, result.status, { error: result.error, ...(result.problems && { problems: result.problems }), ...('current' in result && { current: result.current, rev: result.rev }) }));
 
 /** The page's API. `who(req)` names the signed-in person for the history. */
-export function createPageApi(dashboard, { who = () => null, feedback = null, errors = null } = {}) {
+export function createPageApi(dashboard, { who = () => null, feedback = null, errors = null, deploys = null } = {}) {
   return async function api(req, res) {
     const { pathname, searchParams } = new URL(req.url, 'http://localhost');
     if (!pathname.startsWith('/api/')) return false;
@@ -72,7 +75,10 @@ export function createPageApi(dashboard, { who = () => null, feedback = null, er
         });
       }
       if (parts[0] === 'errors' && errors) {
-        if (parts.length === 1 && method === 'GET') return json(res, 200, { groups: errors.list(), counts: errors.counts() });
+        if (parts.length === 1 && method === 'GET') {
+          const list = deploys ? await deploys.list() : [];
+          return json(res, 200, { groups: errors.list(), counts: errors.counts(), deploys: errors.aroundDeploys(list) });
+        }
         if (parts[1] === 'reports' && parts.length === 3) {
           if (method !== 'PUT') return json(res, 405, { error: 'method' });
           if (!SLUG.test(parts[2])) return json(res, 404, { error: 'not-found' });
@@ -81,7 +87,13 @@ export function createPageApi(dashboard, { who = () => null, feedback = null, er
           return answer(res, errors.setOn(parts[2], body.on));
         }
         const id = Number(parts[1]);
-        if (!Number.isInteger(id) || id < 1 || parts.length > 2) return json(res, 404, { error: 'not-found' });
+        if (!Number.isInteger(id) || id < 1 || parts.length > 3) return json(res, 404, { error: 'not-found' });
+        if (parts[2] === 'ignore-like') return method === 'POST' ? answer(res, errors.ignoreLike(id)) : json(res, 405, { error: 'method' });
+        if (parts.length === 3) return json(res, 404, { error: 'not-found' });
+        if (method === 'GET') {
+          const group = errors.detail(id);
+          return group ? json(res, 200, group) : json(res, 404, { error: 'not-found' });
+        }
         if (method === 'PATCH') return answer(res, errors.update(id, await readJson(req)));
         return json(res, 405, { error: 'method' });
       }

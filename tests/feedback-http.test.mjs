@@ -16,7 +16,7 @@ import { openStore } from '../server/store.mjs';
 const catalog = JSON.parse(readFileSync(new URL('../server/catalog.json', import.meta.url), 'utf8'));
 const hostOf = (slug) => catalog.apps.find((a) => a.slug === slug).host;
 
-async function serve(t, { widget = () => ({ body: Buffer.from('/* widget */'), etag: '"w1"' }), supported } = {}) {
+async function serve(t, { widget = () => ({ body: Buffer.from('/* widget */'), etag: '"w1"' }), supported, deploys } = {}) {
   const dir = mkdtempSync(path.join(tmpdir(), 'dashboard-feedback-http-'));
   const store = openStore(path.join(dir, 'dashboard.db'));
   const dashboard = createDashboard(store, { catalog });
@@ -29,7 +29,7 @@ async function serve(t, { widget = () => ({ body: Buffer.from('/* widget */'), e
     byDefault: (slug) => catalog.apps.some((a) => a.slug === slug && a.errors === true),
     log: () => {},
   });
-  const pageApi = createPageApi(dashboard, { feedback, errors });
+  const pageApi = createPageApi(dashboard, { feedback, errors, deploys });
   const appApi = createAppApi(dashboard, { feedback, errors, widget: () => widget(feedback, errors) });
   const page = http.createServer(async (req, res) => {
     const allowed = await guard(req);
@@ -179,6 +179,26 @@ test('a batch of script errors takes the same path, once the app’s reports are
   assert.equal((await write(`${page}/api/errors/${groups[0].id}`, 'DELETE', {})).status, 405);
   assert.equal((await write(`${page}/api/errors/x`, 'PATCH', { status: 'seen' })).status, 404);
   assert.equal((await (await fetch(`${page}/api/errors`)).json()).counts.seen, 1);
+  const open = await (await fetch(`${page}/api/errors/${groups[0].id}`)).json();
+  assert.equal(open.times.length, 1);
+  assert.equal(open.facts.total, 1);
+  assert.equal(open.occurrences[0].browser, 'Safari 18 · iOS');
+  assert.equal((await fetch(`${page}/api/errors/999`)).status, 404);
+  assert.equal((await fetch(`${page}/api/errors/${groups[0].id}/ignore-like`)).status, 405);
+  assert.equal((await write(`${page}/api/errors/${groups[0].id}/ignore-like`, 'POST', {}, { 'sec-fetch-site': 'cross-site' })).status, 403);
+  assert.deepEqual(await (await write(`${page}/api/errors/${groups[0].id}/ignore-like`, 'POST', {})).json(), { ok: true, groups: 1 });
+  assert.equal((await (await fetch(`${page}/api/errors`)).json()).counts.ignored, 1);
+  assert.deepEqual((await (await fetch(`${page}/api/errors`)).json()).deploys, [], 'no Census, no deploys');
   // The feedback items stay apart.
   assert.equal((await (await fetch(`${page}/api/feedback`)).json()).items.length, 0);
+});
+
+test('the errors list carries each deploy from Census with the app’s errors before and since', async (t) => {
+  const at = new Date(Date.now() - 3600_000).toISOString();
+  const deploys = { list: async () => [{ app: 'stichle', at, ok: true, notes: ['Cards drop back.'] }] };
+  const { page, internal } = await serve(t, { deploys });
+  assert.equal((await write(`${page}/api/errors/reports/stichle`, 'PUT', { on: true })).status, 200);
+  assert.equal((await send(internal, { kind: 'errors', path: '/t', errors: [{ message: 'boom happened here', count: 2 }] })).status, 201);
+  const body = await (await fetch(`${page}/api/errors`)).json();
+  assert.deepEqual(body.deploys, [{ app: 'stichle', at, ok: true, notes: ['Cards drop back.'], before: 0, since: 2 }]);
 });

@@ -79,6 +79,12 @@ const SCHEMA = `
   CREATE INDEX IF NOT EXISTS error_occurrences_grp ON error_occurrences (grp, at);
   CREATE INDEX IF NOT EXISTS error_occurrences_app ON error_occurrences (app, at);
   CREATE INDEX IF NOT EXISTS error_occurrences_at ON error_occurrences (at);
+  CREATE TABLE IF NOT EXISTS error_ignores (
+    app TEXT NOT NULL,               -- "Ignore messages like this": a new group with this message
+    message TEXT NOT NULL,           -- from this app starts as ignored
+    at TEXT NOT NULL,
+    PRIMARY KEY (app, message)
+  );
   CREATE TABLE IF NOT EXISTS errors_switch (
     app TEXT PRIMARY KEY,            -- the owner's choice for this app; none: the catalogue's default
     enabled INTEGER NOT NULL,
@@ -184,6 +190,33 @@ export function cleanBatch(body) {
   return { context, version, errors };
 }
 
+// The facts an open group shows, from its occurrences (counts weighted by each occurrence's count).
+function facts(rows) {
+  const tally = (pick) => {
+    const counts = new Map();
+    for (const r of rows) {
+      const key = pick(r);
+      if (key) counts.set(key, (counts.get(key) ?? 0) + r.count);
+    }
+    return [...counts].sort((a, b) => b[1] - a[1]).slice(0, 6);
+  };
+  const width = (r) => Number(/^(\d+)×/.exec(r.viewport ?? '')?.[1] ?? 0);
+  const open = rows.flatMap((r) => (Number.isInteger(r.openFor) ? [r.openFor] : [])).sort((a, b) => a - b);
+  const total = rows.reduce((n, r) => n + r.count, 0);
+  return {
+    total,
+    pages: tally((r) => r.path),
+    browsers: tally((r) => r.browser),
+    screens: tally((r) => (!width(r) ? '' : width(r) < 760 ? 'phone' : width(r) < 1100 ? 'tablet' : 'desktop')),
+    versions: tally((r) => r.version),
+    online: rows.some((r) => typeof r.online === 'boolean') ? rows.reduce((n, r) => n + (r.online === false ? 0 : r.count), 0) : null,
+    openFor: open.length ? open[Math.floor(open.length / 2)] : null,
+  };
+}
+
+/** The message without the error's name, for matching it in a bug report's error lines. */
+const core = (message) => message.replace(/^(?:Uncaught (?:\(in promise\) )?)?(?:Unhandled(?: rejection)?: )?(?:[A-Z]\w*(?:Error|Exception): )?/, '');
+
 function toGroup(row) {
   return {
     id: row.id,
@@ -198,6 +231,7 @@ function toGroup(row) {
     status: row.status,
     note: row.note ?? '',
     fixedAt: row.fixed_at ?? null,
+    regressedAt: row.regressed_at ?? null,
     updatedAt: row.updated_at,
   };
 }
@@ -212,21 +246,33 @@ function toOccurrence(row) {
  *   known?: (slug: string) => boolean,
  *   supported?: (slug: string) => boolean,
  *   byDefault?: (slug: string) => boolean,
+ *   bugReports?: (slug: string) => { id: number, status: string, text: string, errors: string[] }[],
  *   now?: () => Date,
  *   log?: (line: string) => void,
  * }} [options]
  *   apps: the catalogue's slugs; known: a catalogue app; supported: carries the feedback script (the catalogue's `feedback`);
- *   byDefault: reports on without a choice made on the switch (the catalogue's `errors`)
+ *   byDefault: reports on without a choice made on the switch (the catalogue's `errors`);
+ *   bugReports: an app's feedback items with the errors their reports carried, to match a group
  */
-export function createErrors(db, { apps = () => [], known = () => true, supported = () => true, byDefault = () => false, now = () => new Date(), log = console.log } = {}) {
+export function createErrors(db, { apps = () => [], known = () => true, supported = () => true, byDefault = () => false, bugReports = () => [], now = () => new Date(), log = console.log } = {}) {
   db.exec(SCHEMA);
+  // Phase 3 added when a group came back (the deploy it came back after).
+  if (!db.prepare('PRAGMA table_info(error_groups)').all().some((c) => c.name === 'regressed_at')) db.exec('ALTER TABLE error_groups ADD COLUMN regressed_at TEXT');
   const q = {
     group: db.prepare('SELECT * FROM error_groups WHERE fingerprint = ?'),
     get: db.prepare('SELECT * FROM error_groups WHERE id = ?'),
     addGroup: db.prepare(
-      'INSERT INTO error_groups (app, fingerprint, type, message, file, fn, count, first_at, last_at, updated_at) VALUES (:app, :fingerprint, :type, :message, :file, :fn, :count, :at, :at, :at)',
+      'INSERT INTO error_groups (app, fingerprint, type, message, file, fn, count, first_at, last_at, status, updated_at) VALUES (:app, :fingerprint, :type, :message, :file, :fn, :count, :at, :at, :status, :at)',
     ),
-    hit: db.prepare('UPDATE error_groups SET count = count + :count, last_at = :at, status = :status, updated_at = CASE WHEN status = :status THEN updated_at ELSE :at END WHERE id = :id'),
+    hit: db.prepare(
+      "UPDATE error_groups SET count = count + :count, last_at = :at, status = :status, updated_at = CASE WHEN status = :status THEN updated_at ELSE :at END, regressed_at = CASE WHEN :status = 'regressed' AND status != 'regressed' THEN :at ELSE regressed_at END WHERE id = :id",
+    ),
+    ignored: db.prepare('SELECT 1 AS yes FROM error_ignores WHERE app = ? AND message = ?'),
+    addIgnore: db.prepare('INSERT INTO error_ignores (app, message, at) VALUES (?, ?, ?) ON CONFLICT DO NOTHING'),
+    ignoreLike: db.prepare("UPDATE error_groups SET status = 'ignored', fixed_at = NULL, fixed_versions = NULL, updated_at = ? WHERE app = ? AND message = ? AND status != 'ignored'"),
+    occurrences: db.prepare('SELECT at, count, version, context FROM error_occurrences WHERE grp = ? ORDER BY at'),
+    series: db.prepare("SELECT grp, substr(at, 1, 13) AS hour, SUM(count) AS n FROM error_occurrences WHERE at > ? GROUP BY grp, hour"),
+    appBetween: db.prepare('SELECT COALESCE(SUM(count), 0) AS n FROM error_occurrences WHERE app = ? AND at >= ? AND at < ?'),
     addOccurrence: db.prepare('INSERT INTO error_occurrences (grp, app, at, count, version, context) VALUES (?, ?, ?, ?, ?, ?)'),
     occurrencesSince: db.prepare('SELECT COUNT(*) AS n FROM error_occurrences WHERE app = ? AND at > ?'),
     groupsSince: db.prepare('SELECT COUNT(*) AS n FROM error_groups WHERE app = ? AND first_at > ?'),
@@ -301,8 +347,9 @@ export function createErrors(db, { apps = () => [], known = () => true, supporte
             newGroups--;
             const file = error.top ? stableFile(error.top.file) : null;
             const fn = error.top?.fn && error.top.fn.length > 3 ? error.top.fn : null;
-            const { lastInsertRowid } = q.addGroup.run({ app: slug, fingerprint: key, type: error.type, message: error.message, file, fn, count: error.count, at });
-            group = { id: Number(lastInsertRowid), status: 'new', fresh: true };
+            const status = q.ignored.get(slug, error.message) ? 'ignored' : 'new';
+            const { lastInsertRowid } = q.addGroup.run({ app: slug, fingerprint: key, type: error.type, message: error.message, file, fn, count: error.count, at, status });
+            group = { id: Number(lastInsertRowid), status, fresh: true };
           } else {
             q.hit.run({ id: group.id, count: error.count, at, status: comesBack(group, batch.version) ? 'regressed' : group.status });
           }
@@ -318,9 +365,58 @@ export function createErrors(db, { apps = () => [], known = () => true, supporte
       return { ok: true, kept };
     },
 
-    /** Every group, last seen first, each with its last occurrences. */
+    /**
+     * Every group, last seen first, each with its last occurrences and its errors per hour over the
+     * 30 days kept (`hours`: [ISO hour, count], UTC), which the page bins into days and charts.
+     */
     list({ recent: n = ERROR_LIMITS.recent } = {}) {
-      return q.all.all().map((row) => ({ ...toGroup(row), occurrences: q.recent.all(row.id, n).map(toOccurrence) }));
+      const hours = new Map();
+      for (const r of q.series.all(new Date(now().getTime() - ERROR_LIMITS.keepOccurrencesDays * DAY).toISOString())) {
+        (hours.get(r.grp) ?? hours.set(r.grp, []).get(r.grp)).push([`${r.hour}:00:00.000Z`, r.n]);
+      }
+      return q.all.all().map((row) => ({ ...toGroup(row), hours: (hours.get(row.id) ?? []).sort((a, b) => (a[0] < b[0] ? -1 : 1)), occurrences: q.recent.all(row.id, n).map(toOccurrence) }));
+    },
+
+    /**
+     * One group opened: every occurrence's time and count (the day chart), the facts, and a bug report
+     * whose errors match it.
+     */
+    detail(id) {
+      const row = q.get.get(id);
+      if (!row) return null;
+      const rows = q.occurrences.all(id).map((r) => ({ at: r.at, count: r.count, version: r.version, ...JSON.parse(r.context) }));
+      const needle = core(row.message).slice(0, 80).toLowerCase();
+      const bug = needle.length >= 8 ? bugReports(row.app).find((item) => item.errors.some((line) => scrub(line).toLowerCase().includes(needle))) : undefined;
+      return {
+        ...toGroup(row),
+        times: rows.map((r) => [r.at, r.count]),
+        facts: facts(rows),
+        occurrences: rows.slice(-ERROR_LIMITS.recent).reverse(),
+        bug: bug ? { id: bug.id, status: bug.status, text: bug.text.split('\n').find((l) => l.trim())?.slice(0, 160) ?? '' } : null,
+      };
+    },
+
+    /** Errors on an app's pages the day before each deploy, and from it to the app's next one (or now). */
+    aroundDeploys(deploys) {
+      return deploys.map((d) => {
+        // The app's next deploy, or no end for its latest (every ISO time sorts below '9').
+        const next = deploys.filter((o) => o.app === d.app && o.at > d.at).reduce((a, o) => (!a || o.at < a ? o.at : a), null) ?? '9';
+        const dayBefore = new Date(new Date(d.at).getTime() - DAY).toISOString();
+        return { ...d, before: q.appBetween.get(d.app, dayBefore, d.at).n, since: q.appBetween.get(d.app, d.at, next).n };
+      });
+    },
+
+    /** "Ignore messages like this": this group, every group from the app with its message, and the next ones. */
+    ignoreLike(id) {
+      const row = q.get.get(id);
+      if (!row) return { ok: false, status: 404, error: 'not-found' };
+      const at = now().toISOString();
+      const n = transaction(() => {
+        q.addIgnore.run(row.app, row.message, at);
+        return Number(q.ignoreLike.run(at, row.app, row.message).changes);
+      });
+      log(`errors: messages like group ${id} from ${row.app} ignored (${n} groups)`);
+      return { ok: true, groups: n };
     },
 
     counts() {

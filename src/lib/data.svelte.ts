@@ -7,7 +7,7 @@
 
 import { toast } from '../../vendor/ewo/elements/toaster.js';
 import type { Json } from '../../vendor/ewo/elements/config-core.js';
-import { ApiError, forgetApp, getState, putFeedbackButton, putValue, revert as postRevert, type Revision, type State } from './api.ts';
+import { ApiError, forgetApp, getState, putErrorReports, putFeedbackButton, putValue, revert as postRevert, type Revision, type State } from './api.ts';
 import { t } from './i18n/index.svelte.ts';
 
 const id = (scope: string, key: string) => `${scope}\u0000${key}`;
@@ -126,6 +126,26 @@ class Data {
     this.#sending.add(k);
     try {
       await putFeedbackButton(slug, show);
+    } catch (error) {
+      this.#refused(error);
+      await this.load();
+    } finally {
+      this.#sending.delete(k);
+    }
+  }
+
+  /** Error reports on or off in an app with the feedback script; shown at once, put back if refused. */
+  async setErrorReports(slug: string, on: boolean) {
+    const state = this.state;
+    if (!state) return;
+    const list = new Set(state.errorsOn ?? []);
+    if (on) list.add(slug);
+    else list.delete(slug);
+    this.state = { ...state, errorsOn: [...list] };
+    const k = `error-reports\u0000${slug}`;
+    this.#sending.add(k);
+    try {
+      await putErrorReports(slug, on);
     } catch (error) {
       this.#refused(error);
       await this.load();
