@@ -18,6 +18,7 @@
 import { EwoElement, css, define, effectiveTheme, onPageLanguage, pageLanguage } from '../vendor/ewo/elements/base.js';
 import '../vendor/ewo/elements/sheet.js';
 import type { EwoSheet } from '../vendor/ewo/elements/sheet.js';
+import { startCapture } from './capture.ts';
 
 type Kind = 'bug' | 'idea';
 
@@ -25,6 +26,7 @@ const WORDS = {
   en: {
     name: 'Feedback',
     hint: 'Found a bug, or have an idea?',
+    also: 'If something breaks on a page, the error, the page’s address, your browser and screen size go to the owner so it can be fixed. Your IP address isn’t stored.',
     open: 'Send feedback',
     heading: 'Send feedback',
     what: 'What is it?',
@@ -36,7 +38,7 @@ const WORDS = {
     placeIdea: 'What would make this better for you?',
     contact: 'Your name or how to reach you',
     optional: 'optional',
-    fine: 'Sent along with it: this page’s address, the screen size, language, theme, browser and any recent errors on the page. Nothing else.',
+    fine: 'Sent with your message: this page’s address, the screen size, language, theme, browser and any recent errors on the page.',
     cancel: 'Cancel',
     send: 'Send',
     sending: 'Sending…',
@@ -50,6 +52,7 @@ const WORDS = {
   de: {
     name: 'Feedback',
     hint: 'Einen Fehler gefunden oder eine Idee?',
+    also: 'Wenn auf einer Seite etwas schiefgeht, gehen die Fehlermeldung, die Adresse der Seite, dein Browser und die Bildschirmgröße an den Betreiber, damit es behoben werden kann. Deine IP-Adresse wird nicht gespeichert.',
     open: 'Feedback senden',
     heading: 'Feedback senden',
     what: 'Worum geht es?',
@@ -61,7 +64,7 @@ const WORDS = {
     placeIdea: 'Was würde es für dich besser machen?',
     contact: 'Dein Name oder wie man dich erreicht',
     optional: 'optional',
-    fine: 'Mitgesendet werden: die Adresse dieser Seite, Bildschirmgröße, Sprache, Design, Browser und Fehler, die gerade auf der Seite aufgetreten sind. Sonst nichts.',
+    fine: 'Mit deiner Nachricht gehen mit: die Adresse dieser Seite, Bildschirmgröße, Sprache, Farbschema, Browser und die letzten Fehler auf der Seite.',
     cancel: 'Abbrechen',
     send: 'Senden',
     sending: 'Wird gesendet …',
@@ -142,6 +145,8 @@ const styles = css`
   :host([variant='button']) .name { display: none; }
   .name { display: grid; gap: 2px; min-width: 0; font-size: 14px; color: var(--ewo-fg); }
   .name small { font-size: 12px; line-height: 1.35; color: var(--ewo-fg-3); }
+  .name .also { margin-top: 3px; font-size: 11px; line-height: 1.4; color: var(--ewo-fg-4, var(--ewo-fg-3)); }
+  .also[hidden] { display: none; }
   .open {
     flex: none; display: inline-flex; align-items: center; gap: 7px; min-height: 34px; padding: 0 14px;
     border-radius: var(--ewo-r-pill, 999px); border: 1px solid var(--ewo-line-strong, currentColor);
@@ -191,7 +196,8 @@ const styles = css`
 
 // The hosts where error reports are on, written over this string by Dashboard's server as it serves the
 // script (server/feedback.mjs, withHosts; the switch is server/errors.mjs). Anything but a list, as in
-// `vite dev`, means off. The capture itself comes with Phase 2 of plans/error-inbox.md.
+// `vite dev`, means off. There the page's errors go to Dashboard on their own (capture.ts), and the
+// row says so in a third line.
 const ERRORS_ON: unknown = '__EWO_ERRORS_ON__';
 const errorReports = Array.isArray(ERRORS_ON) && ERRORS_ON.includes(location.host);
 
@@ -217,7 +223,7 @@ class EwoFeedback extends EwoElement {
     super();
     this.root.innerHTML = `
       <div class="row">
-        <span class="name"><span data-w="name"></span><small data-w="hint"></small></span>
+        <span class="name"><span data-w="name"></span><small data-w="hint"></small><small class="also" data-w="also"${errorReports ? '' : ' hidden'}></small></span>
         <button class="open" type="button" part="button">${ICONS.message}<span data-w="open"></span></button>
       </div>
       <ewo-sheet>
@@ -308,6 +314,11 @@ class EwoFeedback extends EwoElement {
 
   attributeChangedCallback() {
     this.#words();
+  }
+
+  /** The sheet is open or a report is on its way: the page's error batch waits (capture.ts). */
+  get busy() {
+    return this.#sheet.open || this.#sending;
   }
 
   /** Opens the sheet, from the element's own button or an app's control. */
@@ -408,6 +419,14 @@ class EwoFeedback extends EwoElement {
 // each app's `.feedback:has(ewo-feedback:not(:defined))` keeps the whole row hidden.
 const OFF: unknown = '__EWO_FEEDBACK_OFF__';
 if (!(Array.isArray(OFF) && OFF.includes(location.host))) define('ewo-feedback', EwoFeedback);
+
+// The page's errors, where the app's reports are on, with the same coarse context a report carries.
+if (errorReports) {
+  startCapture({
+    context: () => ({ path: pagePath(), viewport: `${innerWidth}×${innerHeight}`, lang: pageLanguage(), browser: browserName() }),
+    held: () => [...document.querySelectorAll('ewo-feedback')].some((el) => (el as Partial<EwoFeedback>).busy),
+  });
+}
 
 declare global {
   interface HTMLElementTagNameMap {

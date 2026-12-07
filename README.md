@@ -99,8 +99,17 @@ that app's reports (403 `off`). No app changes. A page already open keeps its bu
 
 Script errors from the apps' pages (`plans/error-inbox.md` in the workspace), through the same script
 and path as feedback, so no app's forwarder changes: the widget posts a batch to `/_f` with
-`kind: "errors"`, and `/v1/feedback` hands that kind to `server/errors.mjs`. Phase 1 (the intake) is
-built; the widget's capture and the Errors page come next.
+`kind: "errors"`, and `/v1/feedback` hands that kind to `server/errors.mjs`. The intake and the
+capture are built; the Errors page comes next.
+
+- **Caught in the widget** (`widget/capture.ts`), only where the app's reports are on: `error`,
+  `unhandledrejection`, Vite's `vite:preloadError` (a chunk that didn't load; WebKit fires no rejection
+  for a failed `import()`) and the page's own scripts and stylesheets that didn't load. Left out:
+  extensions, the empty cross-origin "Script error.", ResizeObserver's loop notices, anything once the
+  page is being left. One batch per page per ten minutes, the first four seconds after the first error,
+  never while the feedback sheet is open; repeats counted, 20 distinct at most, under 15 KB. The build is
+  the hash in the page's module script's name. The Feedback row gets a third line saying errors go to
+  the owner, only where reports are on. `tests/capture.test.mjs` runs its pure parts in Node.
 
 - **Scrubbed before anything else:** a URL's query and hash, e-mail addresses, numbers of five digits or
   more and key-like runs (16+ of `[\w~.%-]`, the `cleanPath` rule; an identifier like
