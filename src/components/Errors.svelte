@@ -15,6 +15,7 @@
   import { when } from '../lib/describe.ts';
   import { locale, t, tn, type MessageKey } from '../lib/i18n/index.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
+  import SwitchesLink from './SwitchesLink.svelte';
 
   type Show = 'open' | 'new' | 'seen' | 'closed' | 'all';
   type Range = '24h' | '7d' | '30d';
@@ -282,7 +283,7 @@
       {#if inWindow.length}{broke.length ? tn('errors.subDeploys', broke.length, { all: inWindow.length }) : t('errors.subClean')}{/if}
     </p>
   </div>
-  <ewo-button size="sm" variant="quiet" href="/errors/reports" onclick={router.to('/errors/reports')}>{t('errors.reportsLink', { on: reportsOn, all: withScript.length })}</ewo-button>
+  <SwitchesLink href="/errors/reports" label={t('errors.reportsLink')} count={t('errors.reportsLinkCount', { on: reportsOn, all: withScript.length })} />
 </div>
 
 <section class="card" aria-label={t('errors.deploys')}>
@@ -338,7 +339,7 @@
       </span>
     {/if}
   </div>
-  <ewo-button size="sm" variant="quiet" disabled={!shown.length} onclick={() => copy(shown)}>{t('errors.copy')}</ewo-button>
+  <ewo-button size="sm" disabled={!shown.length} onclick={() => copy(shown)}>{t('errors.copy')}</ewo-button>
 </div>
 
 <section class="card" aria-label={t('errors.groups')}>

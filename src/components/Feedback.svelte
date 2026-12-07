@@ -13,6 +13,7 @@
   import { when } from '../lib/describe.ts';
   import { t, tn, type MessageKey } from '../lib/i18n/index.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
+  import SwitchesLink from './SwitchesLink.svelte';
 
   type Show = 'open' | 'new' | 'planned' | 'closed' | 'all';
 
@@ -132,7 +133,7 @@
     <h1 class="h1">{t('nav.feedback')}</h1>
     <p class="sub">{t('feedback.sub')}</p>
   </div>
-  <ewo-button size="sm" variant="quiet" href="/feedback/button" onclick={router.to('/feedback/button')}>{t('feedback.buttonLink', { shown: shownIn, all: withButton })}</ewo-button>
+  <SwitchesLink href="/feedback/button" label={t('feedback.buttonLink')} count={t('feedback.buttonLinkCount', { shown: shownIn, all: withButton })} />
 </div>
 
 <div class="chips">
@@ -150,7 +151,7 @@
 </div>
 <div class="tools">
   <ewo-field class="search" type="search" size="sm" nolabel label={t('feedback.search')} placeholder={t('feedback.search')} value={query} oninput={(e) => (query = e.detail.value)}></ewo-field>
-  <ewo-button size="sm" variant="quiet" disabled={!shown.length} onclick={copy}>{t('feedback.copy')}</ewo-button>
+  <ewo-button size="sm" disabled={!shown.length} onclick={copy}>{t('feedback.copy')}</ewo-button>
 </div>
 
 {#if mergingItem}
