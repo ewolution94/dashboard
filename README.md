@@ -139,6 +139,12 @@ and path as feedback, so no app's forwarder changes: the widget posts a batch to
   with that message and the ones still to come (`error_ignores`). `/errors/reports` holds the switches.
 - **Deploys from Census** (`server/deploys.mjs`): `GET /v1/deploys?since=` on Census's internal port
   (`DASHBOARD_CENSUS`), read every five minutes; without Census the page shows none.
+- **What's new** (`server/notes.mjs`, `src/components/WhatsNew.svelte`, `plans/whats-new.md` in the
+  workspace): the release notes the landing's What's new page shows, from `GET /v1/notes` on Census's
+  internal port; Hide, Show, Reword and As shipped go to `PUT /v1/notes`. Census keeps the notes and
+  the corrections and applies them itself, so the deploy message and the Errors page quote each note as
+  it shipped. Nothing is kept here; Census down, the page says so. `npm run mock` has a stand-in, or a
+  real Census with `DASHBOARD_CENSUS`.
 - **Telegram** (`server/alerts.mjs`): a group a batch made new or brought back goes to Census
   (`POST /v1/alerts/errors`), each app's after a two-minute wait and read again then (one set to Seen,
   Fixed or Ignored meanwhile stays out). Census pings only when the app was deployed within the hour

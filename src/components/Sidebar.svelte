@@ -39,6 +39,7 @@
     <a href="/errors" onclick={router.follow} aria-current={current('/errors') ? 'page' : undefined}>
       <span class="nl">{t('nav.errors')}</span>{#if newErrors}<span class="n new">{t('nav.newCount', { count: newErrors })}</span>{/if}
     </a>
+    <a href="/whats-new" onclick={router.follow} aria-current={current('/whats-new') ? 'page' : undefined}><span class="nl">{t('nav.whatsNew')}</span></a>
     <a href="/history" onclick={router.follow} aria-current={current('/history') ? 'page' : undefined}>
       <span class="nl">{t('nav.history')}</span>{#if data.rev}<span class="n">{data.rev}</span>{/if}
     </a>

@@ -19,6 +19,7 @@ import { createAppApi, createPageApi, json } from './api.mjs';
 import { createDashboard } from './dashboard.mjs';
 import { createAlerts } from './alerts.mjs';
 import { createDeploys } from './deploys.mjs';
+import { createNotes } from './notes.mjs';
 import { createErrors } from './errors.mjs';
 import { bugReports, createFeedback, withHosts } from './feedback.mjs';
 import { createGuard } from './guard.mjs';
@@ -113,6 +114,8 @@ const errors = createErrors(store.db, {
 });
 errors.prune();
 const deploys = createDeploys({ url: census });
+// What's new's notes and the owner's corrections, kept and applied in Census (notes.mjs).
+const notes = createNotes({ url: census });
 // The feedback button's script, built beside the page (widget/feedback.ts) and relayed by every
 // app's /_f.js; read once, then served with the hosts written in where the owner switched the button
 // off and where error reports are on.
@@ -134,7 +137,7 @@ function widget() {
   return served.script;
 }
 const signedIn = new WeakMap();
-const pageApi = createPageApi(dashboard, { who: (req) => signedIn.get(req) ?? null, feedback, errors, deploys });
+const pageApi = createPageApi(dashboard, { who: (req) => signedIn.get(req) ?? null, feedback, errors, deploys, notes });
 const appApi = createAppApi(dashboard, { feedback, errors, widget });
 const compressed = new Map();
 

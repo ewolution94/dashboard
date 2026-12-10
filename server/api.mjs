@@ -20,6 +20,8 @@
 //   PATCH /api/errors/<id>            { status?, note? }
 //   POST /api/errors/<id>/ignore-like ignores this message from this app, now and from now on
 //   PUT  /api/errors/reports/<slug>   { on } — error reports from that app, on or off
+//   GET  /api/notes                   What's new's notes, hidden ones too, from Census (notes.mjs)
+//   PUT  /api/notes                   { deploy, note, hidden?, text? } — hide, show, reword (text null: as shipped)
 //
 // The apps' API, on the internal port (the `ewolution` network only, never published):
 //   PUT  /v1/manifest/<slug>          the app's ewo.config.json
@@ -60,7 +62,7 @@ export async function readJson(req, max = MAX_BODY) {
 const answer = (res, result, ok = (r) => r) => (result.ok ? json(res, 200, ok(result)) : json(res, result.status, { error: result.error, ...(result.problems && { problems: result.problems }), ...('current' in result && { current: result.current, rev: result.rev }) }));
 
 /** The page's API. `who(req)` names the signed-in person for the history. */
-export function createPageApi(dashboard, { who = () => null, feedback = null, errors = null, deploys = null } = {}) {
+export function createPageApi(dashboard, { who = () => null, feedback = null, errors = null, deploys = null, notes = null } = {}) {
   return async function api(req, res) {
     const { pathname, searchParams } = new URL(req.url, 'http://localhost');
     if (!pathname.startsWith('/api/')) return false;
@@ -119,6 +121,11 @@ export function createPageApi(dashboard, { who = () => null, feedback = null, er
         }
         return json(res, 405, { error: 'method' });
       }
+      if (parts[0] === 'notes' && parts.length === 1 && notes) {
+        if (method === 'GET') return answer(res, await notes.list());
+        if (method === 'PUT') return answer(res, await notes.fix(await readJson(req)));
+        return json(res, 405, { error: 'method' });
+      }
       if (parts[0] === 'history' && parts.length === 1 && method === 'GET') {
         const scope = searchParams.get('scope');
         const before = Number(searchParams.get('before') ?? '') || undefined;
@@ -152,7 +159,7 @@ export function createPageApi(dashboard, { who = () => null, feedback = null, er
         if (!SLUG.test(parts[1])) return json(res, 404, { error: 'not-found' });
         return answer(res, dashboard.forget(parts[1]));
       }
-      return json(res, parts[0] && ['state', 'history', 'values', 'revert', 'drafts', 'feedback', 'errors', 'apps'].includes(parts[0]) ? 405 : 404, { error: 'not-found' });
+      return json(res, parts[0] && ['state', 'history', 'values', 'revert', 'drafts', 'feedback', 'errors', 'apps', 'notes'].includes(parts[0]) ? 405 : 404, { error: 'not-found' });
     } catch (error) {
       if (error.status) return json(res, error.status, { error: error.message });
       throw error;

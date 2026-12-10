@@ -208,6 +208,24 @@ export const splitFeedback = (id: number) => call<{ ok: true }>(`/api/feedback/$
 
 export const putFeedbackButton = (slug: string, show: boolean) => call<{ ok: true }>(`/api/feedback/button/${encodeURIComponent(slug)}`, { method: 'PUT', body: JSON.stringify({ show }) });
 
+/** One of What's new's notes (Census's /v1/notes, through /api/notes). The deploy and the shipped sentence are its key. */
+export interface WhatsNewNote {
+  deploy: number;
+  note: string;
+  site: string;
+  label: string;
+  /** When the deploy went live, ms. */
+  at: number;
+  hidden: boolean;
+  /** The public wording when changed here; null: as it shipped. */
+  text: string | null;
+}
+
+export const getNotes = () => call<{ notes: WhatsNewNote[] }>('/api/notes');
+
+export const fixNote = (note: WhatsNewNote, change: { hidden?: boolean; text?: string | null }) =>
+  call<{ note: WhatsNewNote }>('/api/notes', { method: 'PUT', body: JSON.stringify({ deploy: note.deploy, note: note.note, ...change }) });
+
 export const deleteFeedback = (id: number) => call<{ ok: true }>(`/api/feedback/${id}`, { method: 'DELETE', body: '{}' });
 
 export const getErrors = () => call<{ groups: ErrorGroup[]; counts: ErrorCounts; deploys: Deploy[] }>('/api/errors');

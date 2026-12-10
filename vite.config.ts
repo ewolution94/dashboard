@@ -12,6 +12,8 @@ import { createDeploys } from './server/deploys.mjs';
 import { createErrors } from './server/errors.mjs';
 import { bugReports, createFeedback, withHosts } from './server/feedback.mjs';
 // @ts-expect-error: as above
+import { createNotes, notesFixture } from './server/notes.mjs';
+// @ts-expect-error: as above
 import { opsFixture, seedErrors, seedFeedback, seedMock } from './server/mock.mjs';
 
 // The dev server answers /api (the page's API) and /v1 (the apps' API, on its own port in
@@ -55,7 +57,9 @@ function dashboardRoutes(): Plugin {
       const host = (slug: string) => catalog.apps.find((a: Entry) => a.slug === slug)?.host ?? [];
       return withHosts(readFileSync(file), { off: feedback.off().flatMap(host), errorsOn: errors.on().flatMap(host) });
     };
-    routes = [createPageApi(dashboard, { who: () => 'dev@localhost', feedback, errors, deploys }), createAppApi(dashboard, { feedback, errors, widget })];
+    // What's new's notes: a real Census when DASHBOARD_CENSUS names one, else the mock's stand-in.
+    const notes = createNotes({ url: process.env.DASHBOARD_CENSUS ?? '', ...(mock && !process.env.DASHBOARD_CENSUS && { fixture: notesFixture() }) });
+    routes = [createPageApi(dashboard, { who: () => 'dev@localhost', feedback, errors, deploys, notes }), createAppApi(dashboard, { feedback, errors, widget })];
     return routes;
   };
   const middleware = async (req: any, res: any, next: (error?: unknown) => void) => {

@@ -17,6 +17,7 @@
     { path: '/family', label: t('nav.family') },
     { path: '/feedback', label: data.state?.feedback?.new ? `${t('nav.feedback')} · ${data.state.feedback.new}` : t('nav.feedback') },
     { path: '/errors', label: newErrors ? `${t('nav.errors')} · ${newErrors}` : t('nav.errors') },
+    { path: '/whats-new', label: t('nav.whatsNew') },
     ...layouts,
     { path: '/history', label: t('nav.history') },
   ]);

@@ -20,6 +20,7 @@
   import FeedbackButtons from './components/FeedbackButtons.svelte';
   import Errors from './components/Errors.svelte';
   import ErrorReports from './components/ErrorReports.svelte';
+  import WhatsNew from './components/WhatsNew.svelte';
 
   // The first screen is in (or the error): the splash can lift (public/boot.js).
   onMount(() => void data.load().then(() => requestAnimationFrame(() => dispatchEvent(new Event('splash:ready')))));
@@ -29,7 +30,7 @@
   const page = $derived(route.name === 'page' && app ? pagesOf(app.manifest).find((p) => p.id === route.page) : undefined);
 
   $effect(() => {
-    const name = route.name === 'family' ? t('nav.family') : route.name === 'history' ? t('nav.history') : route.name === 'feedback' ? t('nav.feedback') : route.name === 'feedbackButton' ? t('feedback.button') : route.name === 'errors' ? t('nav.errors') : route.name === 'errorReports' ? t('errors.reports') : app?.name;
+    const name = route.name === 'family' ? t('nav.family') : route.name === 'history' ? t('nav.history') : route.name === 'feedback' ? t('nav.feedback') : route.name === 'feedbackButton' ? t('feedback.button') : route.name === 'errors' ? t('nav.errors') : route.name === 'errorReports' ? t('errors.reports') : route.name === 'whatsNew' ? t('nav.whatsNew') : app?.name;
     document.title = name ? `${name} · Dashboard` : 'Dashboard';
   });
 </script>
@@ -62,6 +63,8 @@
         <Errors />
       {:else if route.name === 'errorReports'}
         <ErrorReports />
+      {:else if route.name === 'whatsNew'}
+        <WhatsNew />
       {:else if route.name === 'app' && app}
         <AppPage {app} />
       {:else if route.name === 'page' && app && page}

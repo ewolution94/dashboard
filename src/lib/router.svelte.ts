@@ -8,6 +8,7 @@
 //   /feedback/button       where the feedback button shows: a switch per app
 //   /errors                the apps' script errors, grouped, beside their deploys
 //   /errors/reports        which apps send their errors: a switch per app
+//   /whats-new             What's new's notes: hide one, or reword it there
 //   /apps/<slug>           one app's settings
 //   /apps/<slug>/<page>    one of its layout pages (Atrium's wall, the landing's pins, …)
 
@@ -19,6 +20,7 @@ export type Route =
   | { name: 'feedbackButton' }
   | { name: 'errors' }
   | { name: 'errorReports' }
+  | { name: 'whatsNew' }
   | { name: 'app'; slug: string }
   | { name: 'page'; slug: string; page: string }
   | { name: 'missing' };
@@ -32,6 +34,7 @@ function parse(pathname: string): Route {
   if (parts.length === 2 && parts[0] === 'feedback' && parts[1] === 'button') return { name: 'feedbackButton' };
   if (parts.length === 1 && parts[0] === 'errors') return { name: 'errors' };
   if (parts.length === 2 && parts[0] === 'errors' && parts[1] === 'reports') return { name: 'errorReports' };
+  if (parts.length === 1 && parts[0] === 'whats-new') return { name: 'whatsNew' };
   if (parts[0] === 'apps' && parts.length === 2) return { name: 'app', slug: parts[1] };
   if (parts[0] === 'apps' && parts.length === 3) return { name: 'page', slug: parts[1], page: parts[2] };
   return { name: 'missing' };
@@ -50,6 +53,8 @@ export function pathOf(route: Route): string {
       return '/feedback/button';
     case 'errorReports':
       return '/errors/reports';
+    case 'whatsNew':
+      return '/whats-new';
     case 'app':
       return `/apps/${route.slug}`;
     case 'page':
