@@ -47,6 +47,9 @@ export const ERROR_LIMITS = {
   keepGroupsDays: 90,
 };
 
+// What one evening's Telegram message carries at most (Census quotes five groups an app and eight apps).
+const DIGEST_LIMITS = { groupsPerApp: 20, apps: 40 };
+
 const SCHEMA = `
   CREATE TABLE IF NOT EXISTS error_groups (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -253,10 +256,8 @@ function toOccurrence(row) {
  *   apps: the catalogue's slugs; known: a catalogue app; supported: carries the feedback script (the catalogue's `feedback`);
  *   byDefault: reports on without a choice made on the switch (the catalogue's `errors`);
  *   bugReports: an app's feedback items with the errors their reports carried, to match a group
- *   onAlert: told of each group that a batch made new or brought back (regressed), after it is stored;
- *     ignored groups never; Census's Telegram ping (server/alerts.mjs)
  */
-export function createErrors(db, { apps = () => [], known = () => true, supported = () => true, byDefault = () => false, bugReports = () => [], onAlert = () => {}, now = () => new Date(), log = console.log } = {}) {
+export function createErrors(db, { apps = () => [], known = () => true, supported = () => true, byDefault = () => false, bugReports = () => [], now = () => new Date(), log = console.log } = {}) {
   db.exec(SCHEMA);
   // Phase 3 added when a group came back (the deploy it came back after).
   if (!db.prepare('PRAGMA table_info(error_groups)').all().some((c) => c.name === 'regressed_at')) db.exec('ALTER TABLE error_groups ADD COLUMN regressed_at TEXT');
@@ -283,6 +284,7 @@ export function createErrors(db, { apps = () => [], known = () => true, supporte
     recent: db.prepare('SELECT * FROM error_occurrences WHERE grp = ? ORDER BY at DESC, id DESC LIMIT ?'),
     update: db.prepare('UPDATE error_groups SET status = :status, note = :note, fixed_at = :fixedAt, fixed_versions = :fixedVersions, updated_at = :at WHERE id = :id'),
     counts: db.prepare('SELECT status, COUNT(*) AS n FROM error_groups GROUP BY status'),
+    news: db.prepare("SELECT app, message, count, status, first_at, regressed_at FROM error_groups WHERE status IN ('new', 'regressed') AND (first_at >= ? OR regressed_at >= ?) ORDER BY app, count DESC"),
     switches: db.prepare('SELECT app, enabled FROM errors_switch'),
     setSwitch: db.prepare('INSERT INTO errors_switch (app, enabled, at) VALUES (?, ?, ?) ON CONFLICT (app) DO UPDATE SET enabled = excluded.enabled, at = excluded.at'),
     switchOf: db.prepare('SELECT enabled FROM errors_switch WHERE app = ?'),
@@ -335,7 +337,6 @@ export function createErrors(db, { apps = () => [], known = () => true, supporte
       const day = new Date(now().getTime() - DAY).toISOString();
       let kept = 0;
       let dropped = 0;
-      const alerts = [];
       transaction(() => {
         let room = ERROR_LIMITS.perAppDay - q.occurrencesSince.get(slug, day).n;
         let newGroups = ERROR_LIMITS.newGroupsPerAppDay - q.groupsSince.get(slug, day).n;
@@ -353,11 +354,8 @@ export function createErrors(db, { apps = () => [], known = () => true, supporte
             const status = q.ignored.get(slug, error.message) ? 'ignored' : 'new';
             const { lastInsertRowid } = q.addGroup.run({ app: slug, fingerprint: key, type: error.type, message: error.message, file, fn, count: error.count, at, status });
             group = { id: Number(lastInsertRowid), status, fresh: true };
-            if (status === 'new') alerts.push({ id: group.id, status, at });
           } else {
-            const back = comesBack(group, batch.version);
-            q.hit.run({ id: group.id, count: error.count, at, status: back ? 'regressed' : group.status });
-            if (back) alerts.push({ id: group.id, status: 'regressed', at });
+            q.hit.run({ id: group.id, count: error.count, at, status: comesBack(group, batch.version) ? 'regressed' : group.status });
           }
           // An ignored group stays quiet: its count rises, its details aren't kept.
           if (group.status === 'ignored' || room <= 0) continue;
@@ -368,13 +366,6 @@ export function createErrors(db, { apps = () => [], known = () => true, supporte
         }
       });
       if (dropped) log(`errors: ${dropped} new groups from ${slug} dropped (over ${ERROR_LIMITS.newGroupsPerAppDay} today)`);
-      for (const alert of alerts) {
-        try {
-          onAlert(slug, alert);
-        } catch (error) {
-          log(`errors: alert for group ${alert.id} failed (${error.message})`);
-        }
-      }
       return { ok: true, kept };
     },
 
@@ -442,6 +433,23 @@ export function createErrors(db, { apps = () => [], known = () => true, supporte
       const counts = { new: 0, seen: 0, fixed: 0, ignored: 0, regressed: 0 };
       for (const r of q.counts.all()) counts[r.status] = r.n;
       return counts;
+    },
+
+    /**
+     * The day's news for the Telegram message (server/alerts.mjs): every group that became new or
+     * came back since `since` (ISO), by app, the loudest first. A group the owner has since set to
+     * Seen, Fixed or Ignored stays out, so what you have dealt with doesn't come back in the evening.
+     */
+    digest(since) {
+      const byApp = new Map();
+      for (const row of q.news.all(since, since)) {
+        const at = row.status === 'regressed' ? (row.regressed_at ?? row.first_at) : row.first_at;
+        if (at < since) continue;
+        let groups = byApp.get(row.app);
+        if (!groups) byApp.set(row.app, (groups = []));
+        if (groups.length < DIGEST_LIMITS.groupsPerApp) groups.push({ status: row.status, message: row.message, count: row.count, at });
+      }
+      return [...byApp].slice(0, DIGEST_LIMITS.apps).map(([site, groups]) => ({ site, groups }));
     },
 
     /** Status or note of a group. Fixed remembers the versions it was seen in, so an old tab doesn't reopen it. */

@@ -57,6 +57,29 @@ test('the intake refuses what it should, and drops a bot’s report quietly', (t
   assert.equal(item.reports[0].context.lang, 'de Injected: yes');
 });
 
+test('each stored report is handed on for the Telegram message, a bot’s never', (t) => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'dashboard-feedback-'));
+  const store = openStore(path.join(dir, 'dashboard.db'));
+  const heard = [];
+  const lines = [];
+  const feedback = createFeedback(store.db, { known: () => true, onReport: (app, r) => heard.push([app, r]), log: (l) => lines.push(l) });
+  t.after(() => (store.close(), rmSync(dir, { recursive: true })));
+  feedback.intake('pitcher', report({ kind: 'idea', text: 'A bigger table.', contact: 'me@example.com' }), { client: 'a' });
+  assert.deepEqual(heard, [['pitcher', { id: 1, kind: 'idea', text: 'A bigger table.', contact: 'me@example.com' }]]);
+  feedback.intake('pitcher', report({ website: 'spam' }), { client: 'b' });
+  feedback.intake('pitcher', report({ text: 'no' }), { client: 'c' });
+  assert.equal(heard.length, 1, 'a bot’s report and a refused one tell nobody');
+  const broken = createFeedback(store.db, {
+    known: () => true,
+    onReport: () => {
+      throw new Error('Census is away');
+    },
+    log: (l) => lines.push(l),
+  });
+  assert.equal(broken.intake('pitcher', report(), { client: 'd' }).ok, true, 'the report is kept even so');
+  assert.match(lines.at(-1), /Census is away/);
+});
+
 test('a path keeps no key, query or hash', () => {
   assert.equal(cleanPath('/e/k3yABCDEFGHIJ0123456789?x=1#y'), '/e/…');
   assert.equal(cleanPath('/table/settings'), '/table/settings');

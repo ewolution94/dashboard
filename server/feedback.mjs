@@ -132,10 +132,11 @@ function toReport(row) {
 }
 
 /**
- * @param {{ known?: (slug: string) => boolean, supported?: (slug: string) => boolean, now?: () => Date, log?: (line: string) => void }} [options]
+ * @param {{ known?: (slug: string) => boolean, supported?: (slug: string) => boolean, onReport?: (slug: string, report: { id: number, kind: string, text: string, contact: string | null }) => void, now?: () => Date, log?: (line: string) => void }} [options]
+ *   onReport: told of each stored report, for the Telegram message (server/alerts.mjs)
  *   known: may relay reports (the catalogue's apps); supported: has the button (the catalogue's `feedback`)
  */
-export function createFeedback(db, { known = () => true, supported = () => true, now = () => new Date(), log = console.log } = {}) {
+export function createFeedback(db, { known = () => true, supported = () => true, onReport = () => {}, now = () => new Date(), log = console.log } = {}) {
   db.exec(SCHEMA);
   const q = {
     add: db.prepare('INSERT INTO feedback (at, app, kind, text, contact, context, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)'),
@@ -190,6 +191,11 @@ export function createFeedback(db, { known = () => true, supported = () => true,
       const { lastInsertRowid } = q.add.run(at, slug, report.kind, report.text, report.contact, JSON.stringify(report.context), at);
       const id = Number(lastInsertRowid);
       log(`feedback: ${report.kind} #${id} from ${slug}`);
+      try {
+        onReport(slug, { id, kind: report.kind, text: report.text, contact: report.contact });
+      } catch (error) {
+        log(`feedback: the message for #${id} failed (${error.message})`);
+      }
       return { ok: true, id };
     },
 

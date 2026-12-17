@@ -145,10 +145,12 @@ and path as feedback, so no app's forwarder changes: the widget posts a batch to
   the corrections and applies them itself, so the deploy message and the Errors page quote each note as
   it shipped. Nothing is kept here; Census down, the page says so. `npm run mock` has a stand-in, or a
   real Census with `DASHBOARD_CENSUS`.
-- **Telegram** (`server/alerts.mjs`): a group a batch made new or brought back goes to Census
-  (`POST /v1/alerts/errors`), each app's after a two-minute wait and read again then (one set to Seen,
-  Fixed or Ignored meanwhile stays out). Census pings only when the app was deployed within the hour
-  before. Ignored groups never ping; Census down costs one log line.
+- **Telegram** (`server/alerts.mjs`), through Census, which holds the bot: **each bug report or idea
+  as it comes in** (`POST /v1/alerts/feedback`), and **the day's errors once in the evening**
+  (`POST /v1/alerts/errors`, 19:00 local or `DASHBOARD_DIGEST_AT`) — every group that became new or
+  came back that day, by app, each with the deploy it began within the hour after, where there was
+  one. A group set to Seen, Fixed or Ignored before the evening stays out, and a quiet day sends
+  nothing. Census down, or its Telegram unset: one log line, nothing retried — Dashboard has it all.
 - The page's API: `GET /api/errors` (groups, each with its last 20 occurrences and hourly counts, the
   counts, and the deploys with `before` and `since`), `GET /api/errors/<id>` (times, facts, the matching
   bug), `PATCH /api/errors/<id>` `{ status?, note? }`, `POST /api/errors/<id>/ignore-like`;
@@ -175,6 +177,7 @@ npm run build && DASHBOARD_OPEN=1 DASHBOARD_DATA=.dev/prod npm start   # the pro
 | `DASHBOARD_OPEN` | — | `1` turns the Access check off (local only) |
 | `DASHBOARD_OPS` | — | a JSON file with each app's state and last deploy, until Pulse feeds it |
 | `DASHBOARD_CENSUS` | `http://census:4901` | Census's internal port, for the deploys beside the errors; empty: none |
+| `DASHBOARD_DIGEST_AT` | `19:00` | when the day's errors go out on Telegram, local time (`HH:MM`) |
 | `DASHBOARD_MANIFESTS` | the catalogue's | `slug=url,…` in place of a catalogue `manifest` URL (a local landing, CI's smoke test) |
 
 Folio's elements and helpers are vendored: in Folio, `npm run vendor -- dashboard`.

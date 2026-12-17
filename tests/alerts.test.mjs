@@ -1,5 +1,5 @@
-// The Telegram ping's Dashboard side: each app's new and regressed groups wait, are read again, and
-// go to Census as one (plans/error-inbox.md, Phase 5). npm test.
+// The Telegram messages' Dashboard side: a report as it comes in, the day's errors in the evening,
+// both through Census (plans/error-inbox.md, Phase 5; plans/feedback.md). npm test.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createAlerts } from '../server/alerts.mjs';
@@ -10,58 +10,54 @@ function census(status = 202) {
   return { sent, fetcher };
 }
 
-test('an app’s groups wait, then go to Census as one, as they are by then', async () => {
-  const groups = new Map([
-    [1, { status: 'new', message: 'A broke', count: 3 }],
-    [2, { status: 'regressed', message: 'B came back', count: 41 }],
-    [3, { status: 'ignored', message: 'C ignored meanwhile', count: 1 }],
-    [4, { status: 'new', message: 'D elsewhere', count: 1 }],
-  ]);
-  const timers = [];
+test('a report goes to Census as it comes in', async () => {
   const { sent, fetcher } = census();
-  const alerts = createAlerts({ url: 'http://census:4901/', group: (id) => groups.get(id) ?? null, fetcher, timer: (fn) => timers.push(fn), log: () => {} });
-  alerts.add('stichle', { id: 1, status: 'new', at: '2026-12-07T15:32:00.000Z' });
-  alerts.add('stichle', { id: 2, status: 'regressed', at: '2026-12-07T15:33:00.000Z' });
-  alerts.add('stichle', { id: 3, status: 'new', at: '2026-12-07T15:33:30.000Z' });
-  alerts.add('stichle', { id: 1, status: 'new', at: '2026-12-07T15:34:00.000Z' });
-  alerts.add('pitcher', { id: 4, status: 'new', at: '2026-12-07T15:35:00.000Z' });
-  assert.equal(timers.length, 2, 'one wait per app');
-  assert.equal(sent.length, 0);
-  groups.get(1).count = 5;
-  await timers[0]();
-  await new Promise((done) => setImmediate(done));
+  const alerts = createAlerts({ url: 'http://census:4901/', fetcher, log: () => {} });
+  assert.deepEqual(await alerts.report('pitcher', { id: 7, kind: 'bug', text: 'the waveform stays empty', contact: 'me@example.com' }), { sent: 1 });
   assert.deepEqual(sent, [
     {
-      url: 'http://census:4901/v1/alerts/errors',
-      body: {
-        site: 'stichle',
-        groups: [
-          { status: 'new', message: 'A broke', count: 5, at: '2026-12-07T15:32:00.000Z' },
-          { status: 'regressed', message: 'B came back', count: 41, at: '2026-12-07T15:33:00.000Z' },
-        ],
-      },
+      url: 'http://census:4901/v1/alerts/feedback',
+      body: { site: 'pitcher', kind: 'bug', text: 'the waveform stays empty', contact: 'me@example.com' },
     },
   ]);
-  await alerts.flushAll();
-  assert.equal(sent.length, 2);
-  assert.equal(sent[1].body.site, 'pitcher');
+  await alerts.report('stichle', { id: 8, kind: 'idea', text: 'a bigger table' });
+  assert.deepEqual(sent[1].body, { site: 'stichle', kind: 'idea', text: 'a bigger table', contact: null });
 });
 
-test('nothing left to tell, no Census address, or Census down: nothing breaks, one log line', async () => {
+test('the day’s errors go as one message, and a quiet day sends none', async () => {
+  const day = [
+    { site: 'stichle', groups: [{ status: 'new', message: 'A broke', count: 5, at: '2026-12-17T15:32:00.000Z' }] },
+    { site: 'pitcher', groups: [{ status: 'regressed', message: 'B came back', count: 41, at: '2026-12-17T15:33:00.000Z' }] },
+  ];
+  const { sent, fetcher } = census();
+  const alerts = createAlerts({ url: 'http://census:4901', digest: () => day, fetcher, log: () => {} });
+  assert.deepEqual(await alerts.sendDigest('2026-12-17T00:00:00.000Z'), { sent: 1 });
+  assert.deepEqual(sent, [{ url: 'http://census:4901/v1/alerts/errors', body: { apps: day } }]);
+  const quiet = createAlerts({ url: 'http://census:4901', digest: () => [], fetcher, log: () => {} });
+  assert.deepEqual(await quiet.sendDigest('2026-12-17T00:00:00.000Z'), { sent: 0 });
+  assert.equal(sent.length, 1);
+});
+
+test('no Census address, Census down, or a digest that throws: nothing breaks, one log line', async () => {
   const lines = [];
-  const timers = [];
   const { sent, fetcher } = census(503);
-  const alerts = createAlerts({ url: 'http://census:4901', group: () => ({ status: 'seen', message: 'x', count: 1 }), fetcher, timer: (fn) => timers.push(fn), log: (l) => lines.push(l) });
-  alerts.add('stichle', { id: 1, status: 'new', at: 'x' });
-  await alerts.flushAll();
-  assert.equal(sent.length, 0, 'seen before the wait was over');
-  const down = createAlerts({ url: 'http://census:4901', group: () => ({ status: 'new', message: 'x', count: 1 }), fetcher, timer: () => {}, log: (l) => lines.push(l) });
-  down.add('stichle', { id: 1, status: 'new', at: 'x' });
-  await down.flushAll();
-  down.add('stichle', { id: 2, status: 'new', at: 'x' });
-  await down.flushAll();
-  assert.equal(lines.length, 1);
+  const down = createAlerts({ url: 'http://census:4901', digest: () => [{ site: 'stichle', groups: [{ status: 'new', message: 'x', count: 1, at: 'x' }] }], fetcher, log: (l) => lines.push(l) });
+  assert.deepEqual(await down.sendDigest('x'), { sent: 0 });
+  await down.report('stichle', { kind: 'bug', text: 'x' });
+  assert.equal(lines.length, 1, 'the second failure in a row says nothing');
   assert.match(lines[0], /503/);
-  const off = createAlerts({ url: '', group: () => null, timer: () => assert.fail('no wait without Census') });
-  off.add('stichle', { id: 1, status: 'new', at: 'x' });
+  const broken = createAlerts({
+    url: 'http://census:4901',
+    digest: () => {
+      throw new Error('no table');
+    },
+    fetcher,
+    log: (l) => lines.push(l),
+  });
+  assert.deepEqual(await broken.sendDigest('x'), { sent: 0 });
+  assert.match(lines.at(-1), /no table/);
+  const off = createAlerts({ url: '', digest: () => [{ site: 'stichle', groups: [{}] }], fetcher: () => assert.fail('nothing is sent without Census') });
+  assert.deepEqual(await off.sendDigest('x'), { sent: 0 });
+  assert.deepEqual(await off.report('stichle', { kind: 'bug', text: 'x' }), { sent: 0 });
+  assert.equal(sent.length, 2, 'both failures did reach the fetcher');
 });

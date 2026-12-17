@@ -280,23 +280,37 @@ test('ignore messages like this: the group, its twins from the app, and the next
   assert.deepEqual(errors.ignoreLike(999), { ok: false, status: 404, error: 'not-found' });
 });
 
-test('the alert hook hears of a new group and of one that came back, never of an ignored one', (t) => {
+test('the day’s digest: what became new or came back, never what is ignored or dealt with', (t) => {
   const dir = mkdtempSync(path.join(tmpdir(), 'dashboard-errors-'));
   const store = openStore(path.join(dir, 'dashboard.db'));
   t.after(() => (store.close(), rmSync(dir, { recursive: true })));
   const clock = { now: new Date('2026-12-07T12:00:00Z') };
-  const heard = [];
-  const errors = createErrors(store.db, { known: () => true, byDefault: () => true, now: () => clock.now, log: () => {}, onAlert: (app, a) => heard.push([app, a.status]) });
+  const errors = createErrors(store.db, { known: () => true, byDefault: () => true, now: () => clock.now, log: () => {} });
+  const today = '2026-12-07T00:00:00.000Z';
+  assert.deepEqual(errors.digest(today), [], 'a quiet day');
   errors.intake('stichle', batch([error(), error({ message: 'Another one broke' })]), { client: 'a' });
   errors.intake('stichle', batch(), { client: 'b' });
-  assert.deepEqual(heard, [['stichle', 'new'], ['stichle', 'new']], 'a repeat is no news');
+  assert.deepEqual(errors.digest(today), [
+    {
+      site: 'stichle',
+      groups: [
+        { status: 'new', message: "Cannot read properties of undefined (reading 'addEventListener')", count: 2, at: '2026-12-07T12:00:00.000Z' },
+        { status: 'new', message: 'Another one broke', count: 1, at: '2026-12-07T12:00:00.000Z' },
+      ],
+    },
+  ], 'the loudest first, a repeat only raising its count');
+  assert.deepEqual(errors.digest('2026-12-08T00:00:00.000Z'), [], 'yesterday’s news is not today’s');
   const id = errors.list().find((g) => g.message.startsWith('Cannot')).id;
   errors.update(id, { status: 'fixed' });
+  assert.deepEqual(errors.digest(today).flatMap((a) => a.groups.map((g) => g.message)), ['Another one broke'], 'fixed is out');
+  later(clock, MIN);
   errors.intake('stichle', batch([error()], { version: '9f8e7d6' }), { client: 'c' });
-  assert.deepEqual(heard.at(-1), ['stichle', 'regressed']);
+  const back = errors.digest(today)[0].groups.find((g) => g.status === 'regressed');
+  assert.deepEqual([back.message.slice(0, 6), back.at], ['Cannot', '2026-12-07T12:01:00.000Z'], 'it came back, dated when it did');
+  errors.update(errors.list().find((g) => g.message === 'Another one broke').id, { status: 'seen' });
   errors.ignoreLike(errors.list().find((g) => g.message === 'Another one broke').id);
   errors.intake('stichle', batch([error({ message: 'Another one broke', frames: [{ file: '/assets/x-Zz11YY0p.js', fn: 'other', line: 1, col: 1 }] })]), { client: 'd' });
-  assert.equal(heard.length, 3, 'a group that starts ignored pings nobody');
+  assert.deepEqual(errors.digest(today)[0].groups.map((g) => g.status), ['regressed'], 'seen and ignored stay out');
   assert.equal(errors.group(id).status, 'regressed');
   assert.equal(errors.group(999), null);
 });

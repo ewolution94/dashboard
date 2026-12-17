@@ -1,68 +1,70 @@
-// The Telegram ping for errors (plans/error-inbox.md, Phase 5): a group that a batch made new or
-// brought back (regressed) is handed to Census, which sends it on Telegram when the app was deployed
-// within the hour before (Census holds the deploys and the bot; `POST /v1/alerts/errors` on its
-// internal port). Everything else waits in the sidebar count, and Ignored never pings.
+// What reaches the owner on Telegram, through Census, which holds the bot (its internal port, never
+// published: `POST /v1/alerts/errors` and `/v1/alerts/feedback`, server/src/error-alerts.ts and
+// feedback-alerts.ts there). Two kinds, both the user's choice of 2026-12-17:
 //
-// A broken deploy brings several groups within a minute or two, so each app's groups wait two minutes
-// and go as one; by then each is read again, so its count is current and one set to Ignored or Fixed
-// meanwhile stays out. Census down: one line in the log, nothing retried; the Errors page has it all.
+//   - **Feedback**: one message per bug report or idea, as it comes in. Few a week, and someone is
+//     waiting for an answer.
+//   - **Errors**: one message in the evening with the day's news, however many apps and groups —
+//     every group that became new or came back, and for each the deploy it began after, where there
+//     was one. A broken page can bring dozens of groups in a minute; a summary a day is what the user
+//     wants to read, and the Errors page has the rest at any time.
+//
+// Census down, or Telegram not set up there (503): one line in the log, nothing retried and nothing
+// queued for later. Everything in these messages is already in Dashboard, which is where the owner
+// acts on it; a lost message loses nothing.
 
-const WAIT_MS = 2 * 60_000;
-const MAX_GROUPS = 20;
+const TIMEOUT_MS = 10_000;
 
 /**
- * @param {{ url?: string, group: (id: number) => any, fetcher?: typeof fetch, waitMs?: number, log?: (line: string) => void, timer?: typeof setTimeout }} options
- *   url: Census's internal port (empty: no pings); group: the group as it is now (errors.group)
+ * @param {{
+ *   url?: string,
+ *   digest?: (since: string) => { site: string, groups: object[] }[],
+ *   fetcher?: typeof fetch,
+ *   log?: (line: string) => void,
+ * }} options
+ *   url: Census's internal port (empty: nothing is sent); digest: the day's groups by app (errors.digest)
  */
-export function createAlerts({ url = '', group, fetcher = fetch, waitMs = WAIT_MS, log = console.warn, timer = setTimeout } = {}) {
-  /** app → the groups waiting, by id (a group new and then regressed in one wait goes once). */
-  const waiting = new Map();
+export function createAlerts({ url = '', digest = () => [], fetcher = fetch, log = console.warn } = {}) {
+  const base = url.replace(/\/$/, '');
   let failing = false;
 
-  async function flush(app) {
-    const items = waiting.get(app);
-    waiting.delete(app);
-    if (!items) return;
-    const groups = [...items.values()]
-      .flatMap(({ id, status, at }) => {
-        const now = group(id);
-        // Still what it was when it pinged: not seen, fixed or ignored in the meantime.
-        if (!now || (now.status !== 'new' && now.status !== 'regressed')) return [];
-        return [{ status: now.status === 'regressed' ? 'regressed' : status, message: now.message, count: now.count, at }];
-      })
-      .slice(0, MAX_GROUPS);
-    if (!groups.length) return;
+  async function post(path, body, what) {
+    if (!base) return { sent: 0 };
     try {
-      const res = await fetcher(`${url.replace(/\/$/, '')}/v1/alerts/errors`, {
+      const res = await fetcher(`${base}${path}`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ site: app, groups }),
-        signal: AbortSignal.timeout(10_000),
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(TIMEOUT_MS),
       });
       if (!res.ok) throw new Error(`Census answered ${res.status}`);
       if (failing) log('alerts: Census takes them again');
       failing = false;
+      return { sent: 1 };
     } catch (error) {
-      if (!failing) log(`alerts: not sent to Census (${error.message}); the Errors page still has them`);
+      if (!failing) log(`alerts: ${what} not sent to Census (${error.message}); Dashboard still has it`);
       failing = true;
+      return { sent: 0 };
     }
   }
 
   return {
-    /** From errors.mjs's onAlert: a group of `app` became new or regressed at `at`. */
-    add(app, { id, status, at }) {
-      if (!url) return;
-      let items = waiting.get(app);
-      if (!items) {
-        waiting.set(app, (items = new Map()));
-        const handle = timer(() => void flush(app), waitMs);
-        handle?.unref?.();
-      }
-      if (!items.has(id)) items.set(id, { id, status, at });
+    /** One bug report or idea, as feedback.mjs stored it. */
+    report(app, { kind, text, contact = null } = {}) {
+      return post('/v1/alerts/feedback', { site: app, kind, text, contact }, 'feedback');
     },
-    /** Sends what waits now (tests; a clean shutdown could too). */
-    async flushAll() {
-      await Promise.all([...waiting.keys()].map(flush));
+
+    /** The day's errors as one message; nothing goes out on a day with no news. */
+    async sendDigest(since) {
+      let apps;
+      try {
+        apps = digest(since);
+      } catch (error) {
+        log(`alerts: the day's errors couldn't be read (${error.message})`);
+        return { sent: 0 };
+      }
+      if (!apps.length) return { sent: 0 };
+      return post('/v1/alerts/errors', { apps }, "the day's errors");
     },
   };
 }

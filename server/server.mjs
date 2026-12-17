@@ -97,12 +97,13 @@ const guard = createGuard({ access, open });
 const feedback = createFeedback(store.db, {
   known: (slug) => catalog.apps.some((a) => a.slug === slug),
   supported: (slug) => catalog.apps.some((a) => a.slug === slug && a.feedback === true),
+  onReport: (slug, report) => void alerts.report(slug, report),
 });
 feedback.prune();
-// Census's internal port on the same network: the deploys beside the errors, and the Telegram ping
-// for a group that is new or came back within the hour after a deploy.
+// Census's internal port on the same network: the deploys beside the errors, and the Telegram
+// messages (each bug report or idea as it comes in, the day's errors in the evening).
 const census = env.DASHBOARD_CENSUS ?? 'http://census:4901';
-const alerts = createAlerts({ url: census, group: (id) => errors.group(id) });
+const alerts = createAlerts({ url: census, digest: (since) => errors.digest(since) });
 // Script errors from the same apps' pages, through the same script and path (plans/error-inbox.md).
 const errors = createErrors(store.db, {
   apps: () => catalog.apps.map((a) => a.slug),
@@ -110,7 +111,6 @@ const errors = createErrors(store.db, {
   supported: (slug) => catalog.apps.some((a) => a.slug === slug && a.feedback === true),
   byDefault: (slug) => catalog.apps.some((a) => a.slug === slug && a.errors === true),
   bugReports: (slug) => bugReports(feedback, slug),
-  onAlert: (slug, alert) => alerts.add(slug, alert),
 });
 errors.prune();
 const deploys = createDeploys({ url: census });
@@ -273,6 +273,24 @@ function scheduleSnapshot() {
   nightly.unref();
 }
 scheduleSnapshot();
+
+// The day's errors on Telegram, once in the evening (server/alerts.mjs). Local time, as the nightly
+// job above: the container runs on Europe/Berlin. DASHBOARD_DIGEST_AT moves it (HH:MM).
+const [digestHour, digestMinute] = (/^([01]?\d|2[0-3]):([0-5]\d)$/.exec(env.DASHBOARD_DIGEST_AT ?? '') ?? [, '19', '00']).slice(1).map(Number);
+let evening;
+function scheduleDigest() {
+  const next = new Date();
+  next.setHours(digestHour, digestMinute, 0, 0);
+  if (next <= new Date()) next.setDate(next.getDate() + 1);
+  evening = setTimeout(() => {
+    const since = new Date();
+    since.setHours(0, 0, 0, 0);
+    alerts.sendDigest(since.toISOString()).then(({ sent }) => sent && console.log("errors: the day's message went to Census"));
+    scheduleDigest();
+  }, next.getTime() - Date.now());
+  evening.unref();
+}
+scheduleDigest();
 let rereading;
 function readManifests() {
   manifests.readAll().then((results) => {
@@ -286,6 +304,7 @@ readManifests();
 for (const signal of ['SIGTERM', 'SIGINT']) {
   process.on(signal, () => {
     clearTimeout(nightly);
+    clearTimeout(evening);
     clearTimeout(rereading);
     let open = 2;
     const done = () => --open === 0 && (store.close(), process.exit(0));
