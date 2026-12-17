@@ -58,7 +58,8 @@
       "name": "Clinch",
       "host": "clinch.ewolution.cloud",
       "group": "web",
-      "feedback": true
+      "feedback": true,
+      "errors": true
     },
     {
       "slug": "planum",
@@ -79,14 +80,16 @@
       "name": "Fermata",
       "host": "fermata.ewolution.cloud",
       "group": "web",
-      "feedback": true
+      "feedback": true,
+      "errors": true
     },
     {
       "slug": "cantina",
       "name": "Cantina",
       "host": "cantina.ewolution.cloud",
       "group": "web",
-      "feedback": true
+      "feedback": true,
+      "errors": true
     },
     {
       "slug": "pulse",
@@ -100,21 +103,24 @@
       "host": "apps.ewolution.cloud",
       "group": "web",
       "preview": "https://apps.ewolution.cloud/?draft={id}",
-      "feedback": true
+      "feedback": true,
+      "errors": true
     },
     {
       "slug": "tcgsl",
       "name": "TCGSL",
       "host": "tcgsl.ewolution.cloud",
       "group": "web",
-      "feedback": true
+      "feedback": true,
+      "errors": true
     },
     {
       "slug": "pokeproxy",
       "name": "PokeProxy",
       "host": "pokeproxy.ewolution.cloud",
       "group": "web",
-      "feedback": true
+      "feedback": true,
+      "errors": true
     },
     {
       "slug": "pitcher",
@@ -137,7 +143,8 @@
       "name": "Linea",
       "host": "linea.ewolution.cloud",
       "group": "web",
-      "feedback": true
+      "feedback": true,
+      "errors": true
     },
     {
       "slug": "wichtle",
@@ -150,98 +157,112 @@
       "name": "Continuum",
       "host": "continuum.ewolution.cloud",
       "group": "web",
-      "feedback": true
+      "feedback": true,
+      "errors": true
     },
     {
       "slug": "aale-spiele",
       "name": "Aale Spiele",
       "host": "aale-spiele.ewolution.cloud",
       "group": "meet",
-      "feedback": true
+      "feedback": true,
+      "errors": true
     },
     {
       "slug": "schaetzle",
       "name": "Schätzle",
       "host": "schaetzle.ewolution.cloud",
       "group": "meet",
-      "feedback": true
+      "feedback": true,
+      "errors": true
     },
     {
       "slug": "vollmond",
       "name": "Vollmond",
       "host": "vollmond.ewolution.cloud",
       "group": "meet",
-      "feedback": true
+      "feedback": true,
+      "errors": true
     },
     {
       "slug": "kritzle",
       "name": "Kritzle",
       "host": "kritzle.ewolution.cloud",
       "group": "meet",
-      "feedback": true
+      "feedback": true,
+      "errors": true
     },
     {
       "slug": "cdnms",
       "name": "CDNMS",
       "host": "cdnms.ewolution.cloud",
       "group": "meet",
-      "feedback": true
+      "feedback": true,
+      "errors": true
     },
     {
       "slug": "stichle",
       "name": "Stichle",
       "host": "stichle.ewolution.cloud",
       "group": "meet",
-      "feedback": true
+      "feedback": true,
+      "errors": true
     },
     {
       "slug": "stammtisch",
       "name": "Stammtisch",
       "host": "stammtisch.ewolution.cloud",
       "group": "meet",
-      "feedback": true
+      "feedback": true,
+      "errors": true
     },
     {
       "slug": "wuerfle",
       "name": "Würfle",
       "host": "wuerfle.ewolution.cloud",
       "group": "meet",
-      "feedback": true
+      "feedback": true,
+      "errors": true
     },
     {
       "slug": "yksi",
       "name": "Yksi",
       "host": "yksi.ewolution.cloud",
       "group": "meet",
-      "feedback": true
+      "feedback": true,
+      "errors": true
     },
     {
       "slug": "skibbo",
       "name": "Skibbo",
       "host": "skibbo.ewolution.cloud",
       "group": "meet",
-      "feedback": true
+      "feedback": true,
+      "errors": true
     },
     {
       "slug": "randomiser",
       "name": "Randomiser",
       "host": "randomiser.ewolution.cloud",
       "group": "meet",
-      "feedback": true
+      "feedback": true,
+      "errors": true
     },
     {
       "slug": "curveextreme",
       "name": "CurveExtreme",
       "host": "curveextreme.ewolution.cloud",
       "group": "meet",
-      "feedback": true
+      "feedback": true,
+      "errors": true
     },
     {
       "slug": "verso",
       "name": "Verso",
       "host": "verso.ewolution.cloud",
       "group": "private",
-      "feedback": true
+      "feedback": true,
+      "errors": true
     },
     {
       "slug": "encore",

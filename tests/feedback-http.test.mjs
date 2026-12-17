@@ -153,18 +153,22 @@ test('the button switched off in an app: the script names its host, its reports 
   assert.equal((await send(internal, { kind: 'bug', text: 'Back again' }, { 'x-client': 'c' })).status, 201);
 });
 
-test('a batch of script errors takes the same path, once the app’s reports are on', async (t) => {
+test('a batch of script errors takes the same path, where the app’s reports are on', async (t) => {
   const built = Buffer.from(`e=\`${ERRORS_TOKEN}\`;`);
   const { page, internal } = await serve(t, { widget: (feedback, errors) => withHosts(built, { errorsOn: errors.on().map(hostOf) }) });
   const errorsBatch = { kind: 'errors', path: '/t', browser: 'Safari 18 · iOS', errors: [{ message: 'Room 4815162342 not found', frames: [{ file: '/assets/index-BxY12abc.js', fn: 'join', line: 1, col: 9 }] }] };
-  assert.equal((await send(internal, errorsBatch)).status, 403, 'off until the switch or the catalogue says on');
-  assert.equal((await (await fetch(`${internal}/v1/feedback.js`)).text()), 'e=["pitcher.ewolution.cloud"];', 'the pilot alone, from the catalogue');
+  assert.equal((await send(internal, errorsBatch, { 'x-site': 'fundus' })).status, 403, 'off in the catalogue, whatever the page sends');
+  const hosts = JSON.parse((await (await fetch(`${internal}/v1/feedback.js`)).text()).slice(2, -1));
+  assert.equal(hosts.length, catalog.apps.filter((a) => a.errors === true).length, 'every app the catalogue says yes to');
+  assert.ok(hosts.includes(hostOf('stichle')) && !hosts.includes(hostOf('fundus')));
   assert.equal((await write(`${page}/api/errors/reports/stichle`, 'PUT', { on: 'yes' })).status, 400);
   assert.equal((await write(`${page}/api/errors/reports/census`, 'PUT', { on: true })).status, 404, 'no feedback script');
   assert.equal((await write(`${page}/api/errors/reports/stichle`, 'POST', { on: true })).status, 405);
   assert.equal((await write(`${page}/api/errors/reports/stichle`, 'PUT', { on: true }, { 'sec-fetch-site': 'cross-site' })).status, 403);
+  assert.equal((await write(`${page}/api/errors/reports/stichle`, 'PUT', { on: false })).status, 200);
+  assert.ok(!JSON.parse((await (await fetch(`${internal}/v1/feedback.js`)).text()).slice(2, -1)).includes(hostOf('stichle')), 'the switch beats the catalogue');
+  assert.equal((await send(internal, errorsBatch)).status, 403);
   assert.equal((await write(`${page}/api/errors/reports/stichle`, 'PUT', { on: true })).status, 200);
-  assert.equal((await (await fetch(`${internal}/v1/feedback.js`)).text()), 'e=["pitcher.ewolution.cloud","stichle.ewolution.cloud"];');
   assert.equal((await send(internal, errorsBatch)).status, 201);
   assert.equal((await send(internal, { ...errorsBatch, errors: [] })).status, 400);
   const { groups, counts } = await (await fetch(`${page}/api/errors`)).json();
@@ -173,7 +177,7 @@ test('a batch of script errors takes the same path, once the app’s reports are
   assert.equal(groups[0].file, '/assets/index.js');
   assert.equal(counts.new, 1);
   const state = await (await fetch(`${page}/api/state`)).json();
-  assert.deepEqual(state.errorsOn, ['pitcher', 'stichle']);
+  assert.ok(state.errorsOn.includes('stichle') && !state.errorsOn.includes('fundus'));
   assert.equal(state.errors.new, 1);
   assert.equal((await write(`${page}/api/errors/${groups[0].id}`, 'PATCH', { status: 'seen' })).status, 200);
   assert.equal((await write(`${page}/api/errors/${groups[0].id}`, 'DELETE', {})).status, 405);

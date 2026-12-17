@@ -12,7 +12,7 @@
   import { router } from '../lib/router.svelte.ts';
   import AppIcon from './AppIcon.svelte';
 
-  const HINTS = new Set(['pitcher', 'linea', 'continuum', 'fundus']);
+  const HINTS = new Set(['fundus']);
 
   const state = $derived(data.state);
   const on = $derived(new Set(state?.errorsOn ?? []));
