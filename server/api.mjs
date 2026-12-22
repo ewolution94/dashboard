@@ -14,6 +14,8 @@
 //   POST /api/feedback/<id>/split     a merged report back out as an item of its own
 //   DELETE /api/feedback/<id>         an item and its reports, gone (spam, a test)
 //   PUT  /api/feedback/button/<slug>  { show } — the feedback button in that app, shown or not
+//   PUT  /api/coffee                  { url } — the page the coffee row leads to, '' for none (coffee.mjs)
+//   PUT  /api/coffee/<slug>           { show } — the coffee row in that app, shown or not
 //   GET  /api/errors                  every error group (its last occurrences, errors per hour), the counts
 //                                     by status, and the deploys of 30 days with the errors around each
 //   GET  /api/errors/<id>             one group opened: every occurrence's time, the facts, a matching bug
@@ -68,7 +70,7 @@ export async function readJson(req, max = MAX_BODY) {
 const answer = (res, result, ok = (r) => r) => (result.ok ? json(res, 200, ok(result)) : json(res, result.status, { error: result.error, ...(result.problems && { problems: result.problems }), ...('current' in result && { current: result.current, rev: result.rev }) }));
 
 /** The page's API. `who(req)` names the signed-in person for the history. */
-export function createPageApi(dashboard, { who = () => null, feedback = null, errors = null, deploys = null, notes = null, notices = null } = {}) {
+export function createPageApi(dashboard, { who = () => null, feedback = null, errors = null, deploys = null, notes = null, notices = null, coffee = null } = {}) {
   return async function api(req, res) {
     const { pathname, searchParams } = new URL(req.url, 'http://localhost');
     if (!pathname.startsWith('/api/')) return false;
@@ -80,7 +82,16 @@ export function createPageApi(dashboard, { who = () => null, feedback = null, er
           ...dashboard.state(),
           ...(feedback && { feedback: feedback.counts(), feedbackOff: feedback.off() }),
           ...(errors && { errors: errors.counts(), errorsOn: errors.on() }),
+          ...(coffee && { coffee: coffee.state() }),
         });
+      }
+      if (parts[0] === 'coffee' && coffee && parts.length <= 2) {
+        if (method !== 'PUT') return json(res, 405, { error: 'method' });
+        if (parts[1] !== undefined && !SLUG.test(parts[1])) return json(res, 404, { error: 'not-found' });
+        const body = await readJson(req);
+        if (parts.length === 1) return answer(res, coffee.setPage(body?.url));
+        if (typeof body?.show !== 'boolean') return json(res, 400, { error: 'no-show' });
+        return answer(res, coffee.setOn(parts[1], body.show));
       }
       if (parts[0] === 'errors' && errors) {
         if (parts.length === 1 && method === 'GET') {
@@ -178,7 +189,7 @@ export function createPageApi(dashboard, { who = () => null, feedback = null, er
         if (!SLUG.test(parts[1])) return json(res, 404, { error: 'not-found' });
         return answer(res, dashboard.forget(parts[1]));
       }
-      return json(res, parts[0] && ['state', 'history', 'values', 'revert', 'drafts', 'feedback', 'errors', 'apps', 'notes', 'notices'].includes(parts[0]) ? 405 : 404, { error: 'not-found' });
+      return json(res, parts[0] && ['state', 'history', 'values', 'revert', 'drafts', 'feedback', 'errors', 'apps', 'notes', 'notices', 'coffee'].includes(parts[0]) ? 405 : 404, { error: 'not-found' });
     } catch (error) {
       if (error.status) return json(res, error.status, { error: error.message });
       throw error;

@@ -13,6 +13,10 @@
 //   <ewo-feedback variant="button"></ewo-feedback>  just the button (a footer, a menu)
 //   document.querySelector('ewo-feedback').show()   from an app's own control
 //
+// Where the owner switched it on (Dashboard's /feedback/button, server/coffee.mjs), a second row asks
+// for a coffee: a plain link to their page at a payment service, and the imprint under it. An app with
+// an imprint link of its own beside the button says so with `no-imprint`.
+//
 // If /_f.js doesn't load (Dashboard is down), the element stays undefined and shows nothing.
 
 import { EwoElement, css, define, effectiveTheme, onPageLanguage, pageLanguage } from '../vendor/ewo/elements/base.js';
@@ -28,6 +32,10 @@ const WORDS = {
     name: 'Feedback',
     hint: 'Found a bug, or have an idea?',
     also: 'If something breaks on a page, the error, the page’s address, your browser and screen size go to the owner so it can be fixed. Your IP address isn’t stored.',
+    coffee: 'Coffee',
+    coffeeHint: '{app} is free and stays free. Did it help you?',
+    coffeeOpen: 'Buy me a coffee',
+    imprint: 'Imprint',
     open: 'Send feedback',
     heading: 'Send feedback',
     what: 'What is it?',
@@ -54,6 +62,10 @@ const WORDS = {
     name: 'Feedback',
     hint: 'Einen Fehler gefunden oder eine Idee?',
     also: 'Wenn auf einer Seite etwas schiefgeht, gehen die Fehlermeldung, die Adresse der Seite, dein Browser und die Bildschirmgröße an den Betreiber, damit es behoben werden kann. Deine IP-Adresse wird nicht gespeichert.',
+    coffee: 'Kaffee',
+    coffeeHint: '{app} ist kostenlos und bleibt es. Hat es dir geholfen?',
+    coffeeOpen: 'Kaffee spendieren',
+    imprint: 'Impressum',
     open: 'Feedback senden',
     heading: 'Feedback senden',
     what: 'Worum geht es?',
@@ -134,6 +146,7 @@ const icon = (body: string, size = 16) =>
   `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 const ICONS = {
   message: icon('<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>', 15),
+  coffee: icon('<path d="M10 2v2"/><path d="M14 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/><path d="M6 2v2"/>', 15),
   bug: icon('<path d="m8 2 1.88 1.88"/><path d="M14.12 3.88 16 2"/><path d="M9 7.13v-1a3.003 3.003 0 1 1 6 0v1"/><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6"/><path d="M12 20v-9"/><path d="M6.53 9C4.6 8.8 3 7.1 3 5"/><path d="M6 13H2"/><path d="M3 21c0-2.1 1.7-3.9 3.8-4"/><path d="M20.97 5c0 2.1-1.6 3.8-3.5 4"/><path d="M22 13h-4"/><path d="M17.2 17c2.1.1 3.8 1.9 3.8 4"/>'),
   idea: icon('<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>'),
   check: icon('<path d="M20 6 9 17l-5-5"/>', 22),
@@ -143,6 +156,14 @@ const styles = css`
   :host { display: block; }
   :host([variant='button']) { display: inline-block; }
   .row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .row[hidden] { display: none; }
+  .coffee { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--ewo-line, currentColor); }
+  .fb[hidden] + .coffee { margin-top: 0; padding-top: 0; border-top: 0; }
+  .imprint { display: inline-block; margin-top: 8px; padding: 6px 0; font-size: 13px; color: var(--ewo-fg-2); text-decoration: underline; text-underline-offset: 3px; }
+  :host([no-imprint]) .imprint { display: none; }
+  :host([variant='button']) .rows { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  :host([variant='button']) .coffee { margin: 0; padding: 0; border: 0; }
+  :host([variant='button']) .imprint { margin: 0 0 0 4px; }
   :host([variant='button']) .name { display: none; }
   .name { display: grid; gap: 2px; min-width: 0; font-size: 14px; color: var(--ewo-fg); }
   .name small { font-size: 12px; line-height: 1.35; color: var(--ewo-fg-3); }
@@ -151,7 +172,7 @@ const styles = css`
   .open {
     flex: none; display: inline-flex; align-items: center; gap: 7px; min-height: 34px; padding: 0 14px;
     border-radius: var(--ewo-r-pill, 999px); border: 1px solid var(--ewo-line-strong, currentColor);
-    background: var(--ewo-bg-raised, transparent); color: var(--ewo-fg); font-size: 13px; font-weight: 600; white-space: nowrap;
+    background: var(--ewo-bg-raised, transparent); color: var(--ewo-fg); font-size: 13px; font-weight: 600; white-space: nowrap; text-decoration: none;
   }
   @media (hover: hover) and (pointer: fine) { .open:hover { background: var(--ewo-fill); } }
 
@@ -202,6 +223,18 @@ const styles = css`
 const ERRORS_ON: unknown = '__EWO_ERRORS_ON__';
 const errorReports = Array.isArray(ERRORS_ON) && ERRORS_ON.includes(location.host);
 
+// The hosts where the owner switched the button off in Dashboard: its server writes them over this
+// string as it serves the script (server/feedback.mjs, withHosts).
+const OFF: unknown = '__EWO_FEEDBACK_OFF__';
+const feedbackOff = Array.isArray(OFF) && OFF.includes(location.host);
+
+// The coffee row, written in the same way: the page it leads to and each app where it's on, by host,
+// with its name (server/coffee.mjs). Null while it shows nowhere; a string in `vite dev`.
+const COFFEE: unknown = '__EWO_COFFEE__';
+const coffeeAll = Object(COFFEE) as { url?: string; apps?: Record<string, string> };
+const coffeeApp = coffeeAll.url && Object.hasOwn(coffeeAll.apps ?? {}, location.host) ? coffeeAll.apps![location.host] : '';
+const IMPRINT = 'https://ewolution.cloud/imprint/';
+
 class EwoFeedback extends EwoElement {
   static styles = [styles];
   static observedAttributes = ['variant', 'label'];
@@ -223,9 +256,20 @@ class EwoFeedback extends EwoElement {
   constructor() {
     super();
     this.root.innerHTML = `
-      <div class="row">
+      <div class="rows">
+      <div class="row fb"${feedbackOff ? ' hidden' : ''}>
         <span class="name"><span data-w="name"></span><small data-w="hint"></small><small class="also" data-w="also"${errorReports ? '' : ' hidden'}></small></span>
         <button class="open" type="button" part="button">${ICONS.message}<span data-w="open"></span></button>
+      </div>
+      ${
+        coffeeApp
+          ? `<div class="row coffee">
+        <span class="name"><span data-w="coffee"></span><small data-w="coffeeHint"></small></span>
+        <a class="open" part="button" target="_blank" rel="noopener noreferrer">${ICONS.coffee}<span data-w="coffeeOpen"></span></a>
+      </div>
+      <a class="imprint" href="${IMPRINT}" target="_blank" rel="noopener" data-w="imprint"></a>`
+          : ''
+      }
       </div>
       <ewo-sheet>
         <span slot="heading" data-w="heading"></span>
@@ -261,7 +305,8 @@ class EwoFeedback extends EwoElement {
     this.#msg = $('.msg');
     this.#send = $('.send');
 
-    $('.open').addEventListener('click', () => this.show());
+    if (coffeeApp) $<HTMLAnchorElement>('.coffee .open').href = coffeeAll.url!;
+    $('.fb .open').addEventListener('click', () => this.show());
     $('.cancel').addEventListener('click', () => this.#sheet.close());
     this.#send.addEventListener('click', () => (this.#sent ? this.#sheet.close() : void this.#submit()));
     for (const b of this.root.querySelectorAll<HTMLButtonElement>('.kind')) b.addEventListener('click', () => this.#pick(b.dataset.kind as Kind));
@@ -324,6 +369,7 @@ class EwoFeedback extends EwoElement {
 
   /** Opens the sheet, from the element's own button or an app's control. */
   show() {
+    if (feedbackOff) return;
     this.#sheet.open = true;
   }
 
@@ -333,7 +379,7 @@ class EwoFeedback extends EwoElement {
 
   #words() {
     const w = this.#w;
-    for (const node of this.root.querySelectorAll<HTMLElement>('[data-w]')) node.textContent = w[node.dataset.w as keyof Words];
+    for (const node of this.root.querySelectorAll<HTMLElement>('[data-w]')) node.textContent = w[node.dataset.w as keyof Words].replace('{app}', () => coffeeApp);
     const open = this.getAttribute('label');
     if (open) (this.root.querySelector('[data-w="open"]') as HTMLElement).textContent = open;
     this.#sheet.setAttribute('label', w.heading);
@@ -415,11 +461,9 @@ class EwoFeedback extends EwoElement {
   }
 }
 
-// The hosts where the owner switched the button off in Dashboard: its server writes them over this
-// string as it serves the script (server/feedback.mjs, withHosts). There the element is never defined, so
-// each app's `.feedback:has(ewo-feedback:not(:defined))` keeps the whole row hidden.
-const OFF: unknown = '__EWO_FEEDBACK_OFF__';
-if (!(Array.isArray(OFF) && OFF.includes(location.host))) define('ewo-feedback', EwoFeedback);
+// Switched off, and no coffee row either: the element is never defined, so each app's
+// `.feedback:has(ewo-feedback:not(:defined))` keeps the whole row hidden.
+if (!feedbackOff || coffeeApp) define('ewo-feedback', EwoFeedback);
 
 // The update notices, by host: only the apps that take them are in there, with their live notice or
 // null (server/notices.mjs, written in like the two lists above). Any other app's page stops here.

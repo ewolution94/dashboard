@@ -95,6 +95,14 @@ and the ETag follows), so the widget never defines `<ewo-feedback>` there and th
 `.feedback:has(ewo-feedback:not(:defined))` hides the row on the next page load; and the intake refuses
 that app's reports (403 `off`). No app changes. A page already open keeps its button until it reloads.
 
+**The coffee row** (`server/coffee.mjs`; `plans/coffee.md` in the workspace). The same page has a second
+switch per app, off by default, and one field for the page it leads to (`PUT /api/coffee/<slug>`,
+`PUT /api/coffee`; https only). The widget then draws "Buy me a coffee" under the Feedback row, a plain
+link in the app's own tokens, with the imprint's link under it; nothing loads from the payment service.
+The server writes the address and the hosts with their app names over `__EWO_COFFEE__`. It shows with
+Feedback off too, and nowhere while the address is empty. An app with an imprint link of its own beside
+the button puts `no-imprint` on `<ewo-feedback>`.
+
 ## Errors
 
 Script errors from the apps' pages (`plans/error-inbox.md` in the workspace), through the same script

@@ -9,6 +9,7 @@ import { createDashboard } from './server/dashboard.mjs';
 import { openStore } from './server/store.mjs';
 // @ts-expect-error: as above
 import { createDeploys } from './server/deploys.mjs';
+import { createCoffee } from './server/coffee.mjs';
 import { createErrors } from './server/errors.mjs';
 import { bugReports, byHost, createFeedback, withHosts } from './server/feedback.mjs';
 // @ts-expect-error: as above
@@ -54,16 +55,17 @@ function dashboardRoutes(): Plugin {
     const deploys = createDeploys({ url: process.env.DASHBOARD_CENSUS ?? '', ...(mock && { fixture: fixture ?? (() => []) }) });
     const notices = createNotices(store.db, { apps: () => catalog.apps.filter((a: Entry) => a.notices === true).map((a: Entry) => a.slug) });
     if (mock && process.env.DASHBOARD_EXAMPLES !== '0') notices.announce('clinch', noticeDraftsFixture());
+    const coffee = createCoffee(store.db, { supported: (slug: string) => catalog.apps.some((a: Entry) => a.slug === slug && a.feedback === true) });
     // The widget as `npm run build` last made it (dist/widget/feedback.js), for /v1/feedback.js.
     const widget = () => {
       const file = new URL('./dist/widget/feedback.js', import.meta.url);
       if (!existsSync(file)) return null;
       const host = (slug: string) => catalog.apps.find((a: Entry) => a.slug === slug)?.host ?? [];
-      return withHosts(readFileSync(file), { off: feedback.off().flatMap(host), errorsOn: errors.on().flatMap(host), notices: byHost(notices.live(), host) });
+      return withHosts(readFileSync(file), { off: feedback.off().flatMap(host), errorsOn: errors.on().flatMap(host), notices: byHost(notices.live(), host), coffee: coffee.live(catalog.apps) });
     };
     // What's new's notes: a real Census when DASHBOARD_CENSUS names one, else the mock's stand-in.
     const notes = createNotes({ url: process.env.DASHBOARD_CENSUS ?? '', ...(mock && !process.env.DASHBOARD_CENSUS && { fixture: notesFixture() }) });
-    routes = [createPageApi(dashboard, { who: () => 'dev@localhost', feedback, errors, deploys, notes, notices }), createAppApi(dashboard, { feedback, errors, notices, widget })];
+    routes = [createPageApi(dashboard, { who: () => 'dev@localhost', feedback, errors, deploys, notes, notices, coffee }), createAppApi(dashboard, { feedback, errors, notices, widget })];
     return routes;
   };
   const middleware = async (req: any, res: any, next: (error?: unknown) => void) => {

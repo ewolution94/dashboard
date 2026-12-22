@@ -61,22 +61,25 @@ const SCHEMA = `
 export const OFF_TOKEN = '__EWO_FEEDBACK_OFF__';
 export const ERRORS_TOKEN = '__EWO_ERRORS_ON__';
 export const NOTICES_TOKEN = '__EWO_NOTICES__';
+export const COFFEE_TOKEN = '__EWO_COFFEE__';
 const literal = (token) => new RegExp(`(["'\`])${token}\\1`, 'g');
 const OFF_LITERAL = literal(OFF_TOKEN);
 const ERRORS_LITERAL = literal(ERRORS_TOKEN);
 const NOTICES_LITERAL = literal(NOTICES_TOKEN);
+const COFFEE_LITERAL = literal(COFFEE_TOKEN);
 
 /**
  * The widget as every app relays it: the built script with the hosts written in where the button is
  * off (the widget doesn't define itself there), where error reports are on (server/errors.mjs; the
- * widget catches errors only there) and where update notices show, with the live one
- * (server/notices.mjs), and an ETag that changes with them.
+ * widget catches errors only there), where update notices show, with the live one
+ * (server/notices.mjs), and where the coffee row shows, with its link (server/coffee.mjs), and an ETag
+ * that changes with them.
  * @param {Buffer} built dist/widget/feedback.js
- * @param {{ off?: string[], errorsOn?: string[], notices?: Record<string, object | null> }} hosts
+ * @param {{ off?: string[], errorsOn?: string[], notices?: Record<string, object | null>, coffee?: { url: string, apps: Record<string, string> } | null }} hosts
  */
-export function withHosts(built, { off = [], errorsOn = [], notices = {} } = {}) {
+export function withHosts(built, { off = [], errorsOn = [], notices = {}, coffee = null } = {}) {
   const list = (hosts) => () => JSON.stringify([...hosts].sort());
-  const body = Buffer.from(built.toString('utf8').replace(OFF_LITERAL, list(off)).replace(ERRORS_LITERAL, list(errorsOn)).replace(NOTICES_LITERAL, () => `(${JSON.stringify(notices)})`));
+  const body = Buffer.from(built.toString('utf8').replace(OFF_LITERAL, list(off)).replace(ERRORS_LITERAL, list(errorsOn)).replace(NOTICES_LITERAL, () => `(${JSON.stringify(notices)})`).replace(COFFEE_LITERAL, () => `(${JSON.stringify(coffee)})`));
   return { body, etag: `"${createHash('sha256').update(body).digest('base64url').slice(0, 16)}"` };
 }
 

@@ -7,7 +7,7 @@
 
 import { toast } from '../../vendor/ewo/elements/toaster.js';
 import type { Json } from '../../vendor/ewo/elements/config-core.js';
-import { ApiError, forgetApp, getState, putErrorReports, putFeedbackButton, putValue, revert as postRevert, type Revision, type State } from './api.ts';
+import { ApiError, forgetApp, getState, putCoffee, putCoffeePage, putErrorReports, putFeedbackButton, putValue, revert as postRevert, type Revision, type State } from './api.ts';
 import { t } from './i18n/index.svelte.ts';
 
 const id = (scope: string, key: string) => `${scope}\u0000${key}`;
@@ -134,6 +134,43 @@ class Data {
     }
   }
 
+  /** The coffee row in an app: at once here, put back if refused. */
+  async setCoffee(slug: string, show: boolean) {
+    const state = this.state;
+    if (!state?.coffee) return;
+    const on = new Set(state.coffee.on);
+    if (show) on.add(slug);
+    else on.delete(slug);
+    this.state = { ...state, coffee: { ...state.coffee, on: [...on].sort() } };
+    const k = `coffee\u0000${slug}`;
+    this.#sending.add(k);
+    try {
+      await putCoffee(slug, show);
+    } catch (error) {
+      this.#refused(error);
+      await this.load();
+    } finally {
+      this.#sending.delete(k);
+    }
+  }
+
+  /** The page the coffee row leads to. False when the server won't take the address. */
+  async setCoffeePage(url: string) {
+    const k = 'coffee-page';
+    this.#sending.add(k);
+    try {
+      const saved = await putCoffeePage(url);
+      if (this.state?.coffee) this.state = { ...this.state, coffee: { ...this.state.coffee, url: saved.url } };
+      return true;
+    } catch (error) {
+      if (error instanceof ApiError && error.code === 'bad-url') return false;
+      this.#refused(error);
+      return true;
+    } finally {
+      this.#sending.delete(k);
+    }
+  }
+
   /** Error reports on or off in an app with the feedback script; shown at once, put back if refused. */
   async setErrorReports(slug: string, on: boolean) {
     const state = this.state;
@@ -181,6 +218,7 @@ class Data {
       'has-values': 'toast.hasValues',
       listed: 'toast.listed',
       unsupported: 'toast.noButton',
+      'no-coffee-page': 'toast.noCoffeePage',
     };
     toast(t(known[code] ?? 'toast.failed'), { tone: 'bad' });
   }

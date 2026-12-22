@@ -47,6 +47,8 @@ export interface State {
   errors?: ErrorCounts;
   /** The apps whose pages send their script errors. */
   errorsOn?: string[];
+  /** The coffee row: the page it leads to ('' for none yet) and the apps where it's switched on. */
+  coffee?: { url: string; on: string[] };
 }
 
 export type ErrorStatus = 'new' | 'seen' | 'fixed' | 'ignored' | 'regressed';
@@ -207,6 +209,10 @@ export const mergeFeedback = (id: number, into: number) => call<{ ok: true }>(`/
 export const splitFeedback = (id: number) => call<{ ok: true }>(`/api/feedback/${id}/split`, { method: 'POST', body: '{}' });
 
 export const putFeedbackButton = (slug: string, show: boolean) => call<{ ok: true }>(`/api/feedback/button/${encodeURIComponent(slug)}`, { method: 'PUT', body: JSON.stringify({ show }) });
+
+export const putCoffee = (slug: string, show: boolean) => call<{ ok: true }>(`/api/coffee/${encodeURIComponent(slug)}`, { method: 'PUT', body: JSON.stringify({ show }) });
+
+export const putCoffeePage = (url: string) => call<{ ok: true; url: string }>('/api/coffee', { method: 'PUT', body: JSON.stringify({ url }) });
 
 /** One of What's new's notes (Census's /v1/notes, through /api/notes). The deploy and the shipped sentence are its key. */
 export interface WhatsNewNote {
