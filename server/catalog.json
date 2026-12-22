@@ -162,6 +162,14 @@
       "errors": true
     },
     {
+      "slug": "taeterle",
+      "name": "Täterle",
+      "host": "taeterle.ewolution.cloud",
+      "group": "web",
+      "feedback": true,
+      "errors": true
+    },
+    {
       "slug": "aale-spiele",
       "name": "Aale Spiele",
       "host": "aale-spiele.ewolution.cloud",
