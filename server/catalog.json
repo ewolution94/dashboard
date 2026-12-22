@@ -82,6 +82,7 @@
       "host": "fermata.ewolution.cloud",
       "group": "web",
       "feedback": true,
+      "notices": true,
       "errors": true
     },
     {
@@ -90,6 +91,7 @@
       "host": "cantina.ewolution.cloud",
       "group": "web",
       "feedback": true,
+      "notices": true,
       "errors": true
     },
     {
@@ -105,6 +107,7 @@
       "group": "web",
       "preview": "https://apps.ewolution.cloud/?draft={id}",
       "feedback": true,
+      "notices": true,
       "errors": true
     },
     {
@@ -113,6 +116,7 @@
       "host": "tcgsl.ewolution.cloud",
       "group": "web",
       "feedback": true,
+      "notices": true,
       "errors": true
     },
     {
@@ -121,6 +125,7 @@
       "host": "pokeproxy.ewolution.cloud",
       "group": "web",
       "feedback": true,
+      "notices": true,
       "errors": true
     },
     {
@@ -129,6 +134,7 @@
       "host": "pitcher.ewolution.cloud",
       "group": "web",
       "feedback": true,
+      "notices": true,
       "errors": true
     },
     {
@@ -137,6 +143,7 @@
       "host": "fundus.ewolution.cloud",
       "group": "web",
       "feedback": true,
+      "notices": true,
       "errors": false
     },
     {
@@ -145,6 +152,7 @@
       "host": "linea.ewolution.cloud",
       "group": "web",
       "feedback": true,
+      "notices": true,
       "errors": true
     },
     {
@@ -159,6 +167,7 @@
       "host": "continuum.ewolution.cloud",
       "group": "web",
       "feedback": true,
+      "notices": true,
       "errors": true
     },
     {
@@ -167,6 +176,7 @@
       "host": "taeterle.ewolution.cloud",
       "group": "web",
       "feedback": true,
+      "notices": "start",
       "errors": true
     },
     {
@@ -175,6 +185,7 @@
       "host": "aale-spiele.ewolution.cloud",
       "group": "meet",
       "feedback": true,
+      "notices": true,
       "errors": true
     },
     {
@@ -183,6 +194,7 @@
       "host": "schaetzle.ewolution.cloud",
       "group": "meet",
       "feedback": true,
+      "notices": "start",
       "errors": true
     },
     {
@@ -191,6 +203,7 @@
       "host": "vollmond.ewolution.cloud",
       "group": "meet",
       "feedback": true,
+      "notices": "start",
       "errors": true
     },
     {
@@ -199,6 +212,7 @@
       "host": "kritzle.ewolution.cloud",
       "group": "meet",
       "feedback": true,
+      "notices": "start",
       "errors": true
     },
     {
@@ -207,6 +221,7 @@
       "host": "cdnms.ewolution.cloud",
       "group": "meet",
       "feedback": true,
+      "notices": "start",
       "errors": true
     },
     {
@@ -215,6 +230,7 @@
       "host": "stichle.ewolution.cloud",
       "group": "meet",
       "feedback": true,
+      "notices": "start",
       "errors": true
     },
     {
@@ -223,6 +239,7 @@
       "host": "stammtisch.ewolution.cloud",
       "group": "meet",
       "feedback": true,
+      "notices": "start",
       "errors": true
     },
     {
@@ -231,6 +248,7 @@
       "host": "wuerfle.ewolution.cloud",
       "group": "meet",
       "feedback": true,
+      "notices": "start",
       "errors": true
     },
     {
@@ -239,6 +257,7 @@
       "host": "yksi.ewolution.cloud",
       "group": "meet",
       "feedback": true,
+      "notices": "start",
       "errors": true
     },
     {
@@ -247,6 +266,7 @@
       "host": "skibbo.ewolution.cloud",
       "group": "meet",
       "feedback": true,
+      "notices": "start",
       "errors": true
     },
     {
@@ -255,6 +275,7 @@
       "host": "randomiser.ewolution.cloud",
       "group": "meet",
       "feedback": true,
+      "notices": true,
       "errors": true
     },
     {
@@ -263,6 +284,7 @@
       "host": "curveextreme.ewolution.cloud",
       "group": "meet",
       "feedback": true,
+      "notices": "start",
       "errors": true
     },
     {

@@ -76,7 +76,9 @@ apps (`plans/feedback.md` in the workspace). The button is `<ewo-feedback>`, bui
 `widget/feedback.ts` (Folio's `<ewo-sheet>` inside) into `dist/widget/feedback.js` by `npm run build`.
 Every app relays two things on its own origin, so no app's CSP changes and no app vendors anything new:
 
-- `GET /_f.js` → `GET /v1/feedback.js` on the apps' port: the script, with an ETag and `no-cache`.
+- `GET /_f` (what the pages load; `/_f.js` answers the same) → `GET /v1/feedback.js` on the apps' port: the
+  script, with an ETag and `no-cache`. Without the `.js` Cloudflare leaves `no-cache` alone; on `/_f.js` it
+  makes browsers keep the script for four hours.
 - `POST /_f` → `POST /v1/feedback` with `X-Site: <slug>` and `X-Client: <a salted hash of the IP>`;
   the app caps the body and rate-limits too. The recipe is the workspace's `add-feedback` skill.
 
@@ -158,7 +160,9 @@ and path as feedback, so no app's forwarder changes: the widget posts a batch to
   Written on the What's new page (or started from a note with Tell visitors), in English and
   optionally German, with an optional button to a page of the app. The app's live notice, the newest
   not taken back, for 30 days, is written into the script over `__EWO_NOTICES__` under the app's host;
-  only apps with `"notices": true` in the catalogue are in there (Clinch, the pilot). The device
+  only apps with `"notices"` in the catalogue are in there: `true`, or `"start"` for a game, whose notice
+  shows on its start page only (path `/`, no hash). Any app can hold one back with `data-notice-wait` on
+  `<html>`; a banner that's up then goes, and comes back later unless it had been read. The device
   decides: `localStorage['ewo-notice']` is the time up to which it's told, set to now on a first visit
   (a page load the app's service worker didn't answer), so newcomers see none. It waits for a calm page
   (loaded, visible, splash gone, no dialog, nobody typing); a banner counts as read after five seconds.

@@ -34,7 +34,7 @@ function dashboardRoutes(): Plugin {
     const catalog = JSON.parse(readFileSync(new URL('./server/catalog.json', import.meta.url), 'utf8'));
     const store = openStore(`${dir}/dashboard.db`);
     const dashboard = createDashboard(store, { catalog, ops: mock ? opsFixture : () => ({}) });
-    type Entry = { slug: string; host: string; feedback?: boolean; errors?: boolean; notices?: boolean };
+    type Entry = { slug: string; host: string; feedback?: boolean; errors?: boolean; notices?: boolean | 'start' };
     const feedback = createFeedback(store.db, {
       known: (slug: string) => catalog.apps.some((a: Entry) => a.slug === slug),
       supported: (slug: string) => catalog.apps.some((a: Entry) => a.slug === slug && a.feedback === true),
@@ -53,7 +53,7 @@ function dashboardRoutes(): Plugin {
     if (mock && process.env.DASHBOARD_EXAMPLES !== '0') seedFeedback(feedback);
     const fixture = mock && process.env.DASHBOARD_EXAMPLES !== '0' ? seedErrors(errors, clock) : undefined;
     const deploys = createDeploys({ url: process.env.DASHBOARD_CENSUS ?? '', ...(mock && { fixture: fixture ?? (() => []) }) });
-    const notices = createNotices(store.db, { apps: () => catalog.apps.filter((a: Entry) => a.notices === true).map((a: Entry) => a.slug) });
+    const notices = createNotices(store.db, { apps: () => catalog.apps.filter((a: Entry) => a.notices).map((a: Entry) => a.slug), start: (slug: string) => catalog.apps.some((a: Entry) => a.slug === slug && a.notices === 'start') });
     if (mock && process.env.DASHBOARD_EXAMPLES !== '0') notices.announce('clinch', noticeDraftsFixture());
     const coffee = createCoffee(store.db, { supported: (slug: string) => catalog.apps.some((a: Entry) => a.slug === slug && a.feedback === true) });
     // The widget as `npm run build` last made it (dist/widget/feedback.js), for /v1/feedback.js.

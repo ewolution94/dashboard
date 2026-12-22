@@ -47,6 +47,7 @@
   const shown = $derived(all ? notices : notices.filter((n, i) => n.live || i < 3));
   const replaces = $derived(editing === 'new' && notices.some((n) => n.app === app && n.live));
   const name = (slug: string) => (data.state ? scopeName(data.state, slug) : slug);
+  const sorted = $derived([...apps].sort((a, b) => name(a).localeCompare(name(b), locale())));
   const styleOptions = $derived((['banner', 'dialog'] as NoticeStyle[]).map((value) => ({ value, label: t(`notices.${value}`) })));
   const until = (n: UpdateNotice) => new Date(Date.parse(n.at) + LIVE_DAYS * 24 * 3600_000).toLocaleDateString(locale(), { day: 'numeric', month: 'short' });
 
@@ -67,7 +68,7 @@
 
   async function open(id: number | 'new', from: Partial<UpdateNotice> = {}) {
     editing = id;
-    app = from.app ?? apps[0] ?? '';
+    app = from.app ?? sorted[0] ?? '';
     style = from.style ?? 'banner';
     titleEn = from.title?.en ?? '';
     titleDe = from.title?.de ?? '';
@@ -75,8 +76,8 @@
     bodyDe = from.body?.de ?? '';
     href = from.href ?? '';
     await tick();
-    form?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-    form?.querySelector<HTMLElement>('ewo-field')?.focus();
+    form?.querySelector<HTMLElement>('ewo-field')?.focus({ preventScroll: true });
+    form?.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }
 
   /**
@@ -136,7 +137,12 @@
     >
       <div class="pick">
         {#if editing === 'new' && apps.length > 1}
-          <ewo-segmented label={t('notices.app')} value={app} options={apps.map((slug) => ({ value: slug, label: name(slug) }))} onchange={(e) => (app = e.detail.value)}></ewo-segmented>
+          <label class="which">
+            <AppIcon slug={app} name={name(app)} size="sm" />
+            <select aria-label={t('notices.app')} bind:value={app}>
+              {#each sorted as slug (slug)}<option value={slug}>{name(slug)}</option>{/each}
+            </select>
+          </label>
         {:else}
           <span class="app"><AppIcon slug={app} name={name(app)} size="sm" />{name(app)}</span>
         {/if}
@@ -197,6 +203,8 @@
 <style>
   .form {
     display: grid;
+    /* Clear of the phone's sticky bar. */
+    scroll-margin-top: 140px;
     gap: 14px;
     padding: 14px 16px 16px;
   }
@@ -215,6 +223,28 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
     gap: 12px 16px;
+  }
+  .which {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  /* Folio has no select; this one wears its field's look, with the browser's own list. */
+  .which select {
+    appearance: none;
+    height: 38px;
+    padding: 0 34px 0 12px;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ewo-fg);
+    background:
+      linear-gradient(45deg, transparent 50%, var(--ewo-fg-3) 50%) right 17px center / 5px 5px no-repeat,
+      linear-gradient(-45deg, transparent 50%, var(--ewo-fg-3) 50%) right 12px center / 5px 5px no-repeat,
+      var(--ewo-fill, transparent);
+    border: 1px solid var(--ewo-line-strong);
+    border-radius: var(--ewo-r-sm, 10px);
+    cursor: pointer;
   }
   .fine {
     font-size: 12.5px;

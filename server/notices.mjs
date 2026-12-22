@@ -3,7 +3,7 @@
 // saying nothing is the default, so most updates never get one.
 //
 // Dashboard only keeps the words. The script every app relays (/_f.js) carries the live notice of each
-// app that takes them (the catalogue's `notices: true`), under the app's host, and widget/notice.ts
+// app that takes them (the catalogue's `notices`: true, or "start" for a game), under the app's host, and widget/notice.ts
 // decides on the device whether to show it: once, and only to someone who used the app before the
 // notice went out. Nothing comes back, so there is no count of who saw it.
 //
@@ -83,10 +83,10 @@ export function cleanDrafts(list) {
 }
 
 /**
- * @param {{ apps?: () => string[], now?: () => Date, log?: (line: string) => void }} [options]
- *   apps: the slugs that take notices
+ * @param {{ apps?: () => string[], start?: (slug: string) => boolean, now?: () => Date, log?: (line: string) => void }} [options]
+ *   apps: the slugs that take notices; start: whether one shows them on its start page only (a game)
  */
-export function createNotices(db, { apps = () => [], now = () => new Date(), log = console.log } = {}) {
+export function createNotices(db, { apps = () => [], start = () => false, now = () => new Date(), log = console.log } = {}) {
   db.exec(SCHEMA);
   const q = {
     all: db.prepare('SELECT * FROM notices ORDER BY id DESC LIMIT 500'),
@@ -167,7 +167,7 @@ export function createNotices(db, { apps = () => [], now = () => new Date(), log
       return Object.fromEntries(
         apps().map((slug) => {
           const row = q.newest.get(slug);
-          return [slug, isLive(row) ? { at: Date.parse(row.at), style: row.style, ...JSON.parse(row.words) } : null];
+          return [slug, isLive(row) ? { at: Date.parse(row.at), style: row.style, ...JSON.parse(row.words), ...(start(slug) && { start: true }) } : null];
         }),
       );
     },

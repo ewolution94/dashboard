@@ -119,7 +119,7 @@ const deploys = createDeploys({ url: census });
 // What's new's notes and the owner's corrections, kept and applied in Census (notes.mjs).
 const notes = createNotes({ url: census });
 // Update notices, shown once in the apps that take them, through the same script (notices.mjs).
-const notices = createNotices(store.db, { apps: () => catalog.apps.filter((a) => a.notices === true).map((a) => a.slug) });
+const notices = createNotices(store.db, { apps: () => catalog.apps.filter((a) => a.notices).map((a) => a.slug), start: (slug) => catalog.apps.some((a) => a.slug === slug && a.notices === 'start') });
 // The coffee row in the apps' settings, through the same script (coffee.mjs): off until switched on.
 const coffee = createCoffee(store.db, { supported: (slug) => catalog.apps.some((a) => a.slug === slug && a.feedback === true) });
 // The feedback button's script, built beside the page (widget/feedback.ts) and relayed by every

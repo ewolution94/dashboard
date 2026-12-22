@@ -7,6 +7,10 @@
 // news. A first visit sets it to now, so somebody new to the app is never told what changed in it.
 //
 // It waits until the page is calm: loaded, on screen, past its splash, no dialog open, nobody typing.
+// A game mustn't be interrupted: where the catalogue says `"notices": "start"` it shows on the app's
+// start page only (every room and solo game has a path or a hash of its own), and any app can hold it back with
+// `data-notice-wait` on <html> (Randomiser while it draws). A banner that is up when that begins goes
+// at once, and comes back at the next calm moment unless it had been read.
 // Its button fires `ewo-notice-open` on the document ({ href }, cancelable); an app that routes in the
 // page takes it, any other loads the address.
 
@@ -26,6 +30,8 @@ export interface Notice {
   body: Words;
   /** A path in the app. */
   href?: string;
+  /** Only on the app's start page: a game's. */
+  start?: true;
 }
 
 const KEY = 'ewo-notice';
@@ -211,6 +217,9 @@ export class EwoNotice extends EwoElement {
 
 define('ewo-notice', EwoNotice);
 
+/** A game is on, or the app is in the middle of something. */
+const held = (notice: Notice) => (notice.start && (location.pathname !== '/' || location.hash.length > 1)) || document.documentElement.hasAttribute('data-notice-wait');
+
 /** Nothing on screen that a notice would interrupt. */
 function calm() {
   if (document.readyState !== 'complete' || document.visibilityState !== 'visible') return false;
@@ -238,38 +247,48 @@ export function startNotices(notice: Notice | null) {
   }
   if (!notice || !isNews(notice, told, Date.now())) return;
 
-  let since = 0;
-  const timer = setInterval(() => {
-    if (!calm()) return void (since = 0);
-    since ||= Date.now();
-    if (Date.now() - since < CALM_MS) return;
-    clearInterval(timer);
-    // Another tab may have shown it meanwhile.
-    if (!isNews(notice, Number(read()), Date.now())) return;
-    const el = document.createElement('ewo-notice') as EwoNotice;
-    const seen = () => {
-      if (Number(read()) < notice.at) tell(notice.at);
-    };
-    el.addEventListener('notice-done', seen);
-    el.addEventListener('notice-look', (e) => {
-      const { href } = (e as CustomEvent<{ href: string }>).detail;
-      if (document.dispatchEvent(new CustomEvent('ewo-notice-open', { detail: { href }, cancelable: true }))) location.assign(href);
-    });
-    document.body.append(el);
-    el.show(notice);
-    // A dialog can't be missed; a banner that nobody touches has been read after a few seconds.
-    if (notice.style === 'dialog') seen();
-    else {
-      let shown = 0;
-      const reading = setInterval(() => {
-        if (!el.isConnected) return clearInterval(reading);
-        if (document.visibilityState === 'visible' && (shown += 500) >= READ_MS) {
-          clearInterval(reading);
-          seen();
-        }
-      }, 500);
-    }
-  }, 300);
+  const wait = () => {
+    let since = 0;
+    const timer = setInterval(() => {
+      if (held(notice) || !calm()) return void (since = 0);
+      since ||= Date.now();
+      if (Date.now() - since < CALM_MS) return;
+      clearInterval(timer);
+      // Another tab may have shown it meanwhile.
+      if (!isNews(notice, Number(read()), Date.now())) return;
+      const el = document.createElement('ewo-notice') as EwoNotice;
+      const seen = () => {
+        if (Number(read()) < notice.at) tell(notice.at);
+      };
+      el.addEventListener('notice-done', seen);
+      el.addEventListener('notice-look', (e) => {
+        const { href } = (e as CustomEvent<{ href: string }>).detail;
+        if (document.dispatchEvent(new CustomEvent('ewo-notice-open', { detail: { href }, cancelable: true }))) location.assign(href);
+      });
+      document.body.append(el);
+      el.show(notice);
+      // A dialog can't be missed; a banner that nobody touches has been read after a few seconds.
+      if (notice.style === 'dialog') seen();
+      else {
+        let shown = 0;
+        let done = false;
+        const reading = setInterval(() => {
+          if (!el.isConnected) return clearInterval(reading);
+          if (held(notice)) {
+            clearInterval(reading);
+            el.remove();
+            if (!done) wait();
+            return;
+          }
+          if (!done && document.visibilityState === 'visible' && (shown += 250) >= READ_MS) {
+            done = true;
+            seen();
+          }
+        }, 250);
+      }
+    }, 300);
+  };
+  wait();
 }
 
 declare global {

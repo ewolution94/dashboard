@@ -46,6 +46,14 @@ test('one notice is live per app: the newest, for 30 days, until it is taken bac
   assert.equal(notices.live().stichle, null);
 });
 
+test('a game’s notice says that it belongs on the start page', (t) => {
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  const notices = createNotices(db, { apps: () => ['clinch', 'stichle'], start: (slug) => slug === 'stichle', log: () => {} });
+  for (const app of notices.apps()) notices.add(app, notice());
+  assert.deepEqual([notices.live().clinch.start, notices.live().stichle.start], [undefined, true]);
+});
+
 test('rewording keeps the time it went out, so nobody is told twice', (t) => {
   const { notices, clock } = open(t);
   const { id, at } = notices.add('clinch', notice()).notice;
@@ -67,8 +75,11 @@ test('the script carries the live notice under the app’s host, and only apps t
   }
   assert.equal(readFileSync(new URL('../widget/feedback.ts', import.meta.url), 'utf8').split(`'${NOTICES_TOKEN}'`).length, 2);
   const catalog = JSON.parse(readFileSync(new URL('../server/catalog.json', import.meta.url), 'utf8'));
-  // The pilot. An app that joins must relay the script, or its notice never shows.
-  assert.deepEqual(catalog.apps.filter((a) => a.notices).map((a) => a.slug), ['clinch']);
+  // Every app that takes notices must relay the script, or its notice never shows. A game shows them on
+  // its start page only.
+  const games = ['taeterle', 'schaetzle', 'vollmond', 'kritzle', 'cdnms', 'stichle', 'stammtisch', 'wuerfle', 'yksi', 'skibbo', 'curveextreme'];
+  assert.deepEqual(catalog.apps.filter((a) => a.notices === 'start').map((a) => a.slug), games);
+  assert.ok(catalog.apps.every((a) => [undefined, true, 'start'].includes(a.notices)));
   assert.ok(catalog.apps.filter((a) => a.notices).every((a) => a.feedback));
 });
 
