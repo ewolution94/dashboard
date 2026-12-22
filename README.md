@@ -145,6 +145,18 @@ and path as feedback, so no app's forwarder changes: the widget posts a batch to
   the corrections and applies them itself, so the deploy message and the Errors page quote each note as
   it shipped. Nothing is kept here; Census down, the page says so. `npm run mock` has a stand-in, or a
   real Census with `DASHBOARD_CENSUS`.
+- **Update notices** (`server/notices.mjs`, `widget/notice.ts`, `src/components/Notices.svelte`,
+  `plans/update-notices.md` in the workspace): a banner or a dialog an app shows once after an update.
+  Written on the What's new page (or started from a note with Tell visitors), in English and
+  optionally German, with an optional button to a page of the app. The app's live notice, the newest
+  not taken back, for 30 days, is written into the script over `__EWO_NOTICES__` under the app's host;
+  only apps with `"notices": true` in the catalogue are in there (Clinch, the pilot). The device
+  decides: `localStorage['ewo-notice']` is the time up to which it's told, set to now on a first visit
+  (a page load the app's service worker didn't answer), so newcomers see none. It waits for a calm page
+  (loaded, visible, splash gone, no dialog, nobody typing); a banner counts as read after five seconds.
+  Nothing is sent back. The button fires a cancelable `ewo-notice-open` on the document (`{ href }`)
+  for an app that routes in the page. API: `GET`/`POST /api/notices`, `PUT`/`DELETE /api/notices/<id>`,
+  `POST /api/notices/<id>/end`.
 - **Telegram** (`server/alerts.mjs`), through Census, which holds the bot: **each bug report or idea
   as it comes in** (`POST /v1/alerts/feedback`), and **the day's errors once in the evening**
   (`POST /v1/alerts/errors`, 19:00 local or `DASHBOARD_DIGEST_AT`) — every group that became new or

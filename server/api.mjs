@@ -22,6 +22,11 @@
 //   PUT  /api/errors/reports/<slug>   { on } — error reports from that app, on or off
 //   GET  /api/notes                   What's new's notes, hidden ones too, from Census (notes.mjs)
 //   PUT  /api/notes                   { deploy, note, hidden?, text? } — hide, show, reword (text null: as shipped)
+//   GET  /api/notices                 every update notice, newest first, and the apps that take them (notices.mjs)
+//   POST /api/notices                 { app, style, title: { en, de? }, body: { en, de? }, href? } — out at once
+//   PUT  /api/notices/<id>            the same without `app`: reworded, not shown again
+//   POST /api/notices/<id>/end        taken back
+//   DELETE /api/notices/<id>          gone from the list too
 //
 // The apps' API, on the internal port (the `ewolution` network only, never published):
 //   PUT  /v1/manifest/<slug>          the app's ewo.config.json
@@ -62,7 +67,7 @@ export async function readJson(req, max = MAX_BODY) {
 const answer = (res, result, ok = (r) => r) => (result.ok ? json(res, 200, ok(result)) : json(res, result.status, { error: result.error, ...(result.problems && { problems: result.problems }), ...('current' in result && { current: result.current, rev: result.rev }) }));
 
 /** The page's API. `who(req)` names the signed-in person for the history. */
-export function createPageApi(dashboard, { who = () => null, feedback = null, errors = null, deploys = null, notes = null } = {}) {
+export function createPageApi(dashboard, { who = () => null, feedback = null, errors = null, deploys = null, notes = null, notices = null } = {}) {
   return async function api(req, res) {
     const { pathname, searchParams } = new URL(req.url, 'http://localhost');
     if (!pathname.startsWith('/api/')) return false;
@@ -126,6 +131,19 @@ export function createPageApi(dashboard, { who = () => null, feedback = null, er
         if (method === 'PUT') return answer(res, await notes.fix(await readJson(req)));
         return json(res, 405, { error: 'method' });
       }
+      if (parts[0] === 'notices' && notices) {
+        if (parts.length === 1 && method === 'GET') return json(res, 200, { notices: notices.list(), apps: notices.apps() });
+        if (parts.length === 1 && method === 'POST') {
+          const body = await readJson(req);
+          return answer(res, notices.add(typeof body?.app === 'string' ? body.app : '', body));
+        }
+        const id = Number(parts[1]);
+        if (parts.length > 1 && (!Number.isInteger(id) || id < 1 || parts.length > 3)) return json(res, 404, { error: 'not-found' });
+        if (parts.length === 2 && method === 'PUT') return answer(res, notices.edit(id, await readJson(req)));
+        if (parts.length === 2 && method === 'DELETE') return answer(res, notices.remove(id));
+        if (parts.length === 3 && parts[2] === 'end' && method === 'POST') return answer(res, notices.end(id));
+        return json(res, parts.length === 3 && parts[2] !== 'end' ? 404 : 405, { error: 'method' });
+      }
       if (parts[0] === 'history' && parts.length === 1 && method === 'GET') {
         const scope = searchParams.get('scope');
         const before = Number(searchParams.get('before') ?? '') || undefined;
@@ -159,7 +177,7 @@ export function createPageApi(dashboard, { who = () => null, feedback = null, er
         if (!SLUG.test(parts[1])) return json(res, 404, { error: 'not-found' });
         return answer(res, dashboard.forget(parts[1]));
       }
-      return json(res, parts[0] && ['state', 'history', 'values', 'revert', 'drafts', 'feedback', 'errors', 'apps', 'notes'].includes(parts[0]) ? 405 : 404, { error: 'not-found' });
+      return json(res, parts[0] && ['state', 'history', 'values', 'revert', 'drafts', 'feedback', 'errors', 'apps', 'notes', 'notices'].includes(parts[0]) ? 405 : 404, { error: 'not-found' });
     } catch (error) {
       if (error.status) return json(res, error.status, { error: error.message });
       throw error;

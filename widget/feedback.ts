@@ -19,6 +19,7 @@ import { EwoElement, css, define, effectiveTheme, onPageLanguage, pageLanguage }
 import '../vendor/ewo/elements/sheet.js';
 import type { EwoSheet } from '../vendor/ewo/elements/sheet.js';
 import { startCapture } from './capture.ts';
+import { startNotices, type Notice } from './notice.ts';
 
 type Kind = 'bug' | 'idea';
 
@@ -419,6 +420,12 @@ class EwoFeedback extends EwoElement {
 // each app's `.feedback:has(ewo-feedback:not(:defined))` keeps the whole row hidden.
 const OFF: unknown = '__EWO_FEEDBACK_OFF__';
 if (!(Array.isArray(OFF) && OFF.includes(location.host))) define('ewo-feedback', EwoFeedback);
+
+// The update notices, by host: only the apps that take them are in there, with their live notice or
+// null (server/notices.mjs, written in like the two lists above). Any other app's page stops here.
+const NOTICES: unknown = '__EWO_NOTICES__';
+const noticeHere = Object.entries(Object(NOTICES) as Record<string, Notice | null>).find(([host]) => host === location.host);
+if (noticeHere) startNotices(noticeHere[1]);
 
 // The page's errors, where the app's reports are on, with the same coarse context a report carries.
 if (errorReports) {

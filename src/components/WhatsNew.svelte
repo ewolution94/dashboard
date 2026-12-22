@@ -11,6 +11,7 @@
   import { when } from '../lib/describe.ts';
   import { t, type MessageKey } from '../lib/i18n/index.svelte.ts';
   import AppIcon from './AppIcon.svelte';
+  import Notices from './Notices.svelte';
 
   type Show = 'all' | 'hidden' | 'edited';
   const MAX = 300;
@@ -23,6 +24,9 @@
   let editing = $state<string | null>(null);
   let draft = $state('');
   let busy = $state<string | null>(null);
+  /** The update notices above the list, and the apps that take them. */
+  let notices: ReturnType<typeof Notices> | undefined = $state();
+  let noticeApps = $state<string[]>([]);
   let field: HTMLElement | undefined = $state();
 
   const keyOf = (n: WhatsNewNote) => `${n.deploy}:${n.note}`;
@@ -96,6 +100,8 @@
   </ewo-button>
 </div>
 
+<Notices bind:this={notices} bind:apps={noticeApps} />
+
 <div class="chips">
   <ewo-segmented label={t('notes.showLabel')} value={show} options={showOptions} onchange={(e) => ((show = e.detail.value as Show), (editing = null))}></ewo-segmented>
 </div>
@@ -168,6 +174,9 @@
           </div>
           {#if !open}
             <div class="ops">
+              {#if noticeApps.includes(n.site)}
+                <ewo-button size="sm" variant="quiet" onclick={() => notices?.start(n.site, n.text ?? n.note)}>{t('notices.from')}</ewo-button>
+              {/if}
               <ewo-button size="sm" variant="quiet" onclick={() => startEdit(n)}>{t('notes.edit')}</ewo-button>
               {#if n.text !== null}
                 <ewo-button size="sm" variant="quiet" onclick={() => save(n, { text: null }, t('notes.restored'))}>{t('notes.restore')}</ewo-button>

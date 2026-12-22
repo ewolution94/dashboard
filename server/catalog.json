@@ -59,7 +59,8 @@
       "host": "clinch.ewolution.cloud",
       "group": "web",
       "feedback": true,
-      "errors": true
+      "errors": true,
+      "notices": true
     },
     {
       "slug": "planum",

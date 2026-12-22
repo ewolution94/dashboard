@@ -226,6 +226,33 @@ export const getNotes = () => call<{ notes: WhatsNewNote[] }>('/api/notes');
 export const fixNote = (note: WhatsNewNote, change: { hidden?: boolean; text?: string | null }) =>
   call<{ note: WhatsNewNote }>('/api/notes', { method: 'PUT', body: JSON.stringify({ deploy: note.deploy, note: note.note, ...change }) });
 
+export type NoticeStyle = 'banner' | 'dialog';
+export interface NoticeWords {
+  style: NoticeStyle;
+  title: { en: string; de?: string };
+  body: { en: string; de?: string };
+  /** A path in the app its button opens. */
+  href?: string;
+}
+/** An update notice: shown once in the app, to people who used it before (server/notices.mjs). */
+export interface UpdateNotice extends NoticeWords {
+  id: number;
+  app: string;
+  at: string;
+  live: boolean;
+  endedAt: string | null;
+}
+
+export const getNotices = () => call<{ notices: UpdateNotice[]; apps: string[] }>('/api/notices');
+
+export const addNotice = (app: string, words: NoticeWords) => call<{ notice: UpdateNotice }>('/api/notices', { method: 'POST', body: JSON.stringify({ app, ...words }) });
+
+export const editNotice = (id: number, words: NoticeWords) => call<{ notice: UpdateNotice }>(`/api/notices/${id}`, { method: 'PUT', body: JSON.stringify(words) });
+
+export const endNotice = (id: number) => call<{ notice: UpdateNotice }>(`/api/notices/${id}/end`, { method: 'POST', body: '{}' });
+
+export const deleteNotice = (id: number) => call<{ ok: true }>(`/api/notices/${id}`, { method: 'DELETE', body: '{}' });
+
 export const deleteFeedback = (id: number) => call<{ ok: true }>(`/api/feedback/${id}`, { method: 'DELETE', body: '{}' });
 
 export const getErrors = () => call<{ groups: ErrorGroup[]; counts: ErrorCounts; deploys: Deploy[] }>('/api/errors');

@@ -20,8 +20,9 @@ import { createDashboard } from './dashboard.mjs';
 import { createAlerts } from './alerts.mjs';
 import { createDeploys } from './deploys.mjs';
 import { createNotes } from './notes.mjs';
+import { createNotices } from './notices.mjs';
 import { createErrors } from './errors.mjs';
-import { bugReports, createFeedback, withHosts } from './feedback.mjs';
+import { bugReports, byHost, createFeedback, withHosts } from './feedback.mjs';
 import { createGuard } from './guard.mjs';
 import { EVERY_MS, RETRY_MS, createManifestReader, manifestSources } from './manifests.mjs';
 import { openStore } from './store.mjs';
@@ -116,9 +117,11 @@ errors.prune();
 const deploys = createDeploys({ url: census });
 // What's new's notes and the owner's corrections, kept and applied in Census (notes.mjs).
 const notes = createNotes({ url: census });
+// Update notices, shown once in the apps that take them, through the same script (notices.mjs).
+const notices = createNotices(store.db, { apps: () => catalog.apps.filter((a) => a.notices === true).map((a) => a.slug) });
 // The feedback button's script, built beside the page (widget/feedback.ts) and relayed by every
 // app's /_f.js; read once, then served with the hosts written in where the owner switched the button
-// off and where error reports are on.
+// off, where error reports are on, and the notices that are out.
 let builtWidget;
 let served = { hosts: null, script: null };
 function widget() {
@@ -131,13 +134,13 @@ function widget() {
   }
   if (!builtWidget) return null;
   const host = (slug) => catalog.apps.find((a) => a.slug === slug)?.host ?? [];
-  const lists = { off: feedback.off().flatMap(host), errorsOn: errors.on().flatMap(host) };
+  const lists = { off: feedback.off().flatMap(host), errorsOn: errors.on().flatMap(host), notices: byHost(notices.live(), host) };
   const key = JSON.stringify(lists);
   if (served.hosts !== key) served = { hosts: key, script: withHosts(builtWidget, lists) };
   return served.script;
 }
 const signedIn = new WeakMap();
-const pageApi = createPageApi(dashboard, { who: (req) => signedIn.get(req) ?? null, feedback, errors, deploys, notes });
+const pageApi = createPageApi(dashboard, { who: (req) => signedIn.get(req) ?? null, feedback, errors, deploys, notes, notices });
 const appApi = createAppApi(dashboard, { feedback, errors, widget });
 const compressed = new Map();
 

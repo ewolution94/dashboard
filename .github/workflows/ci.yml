@@ -135,6 +135,16 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' -H 'x-site: stichle' -H 'x-client: ci-off' --data '{"kind":"bug","text":"Sent while off"}' $apps/v1/feedback)" = 403
           test "$(curl -s -o /dev/null -w '%{http_code}' -X PUT -H 'content-type: application/json' -H 'sec-fetch-site: same-origin' --data '{"show":true}' $base/api/feedback/button/stichle)" = 200
           if curl -s $apps/v1/feedback.js | grep -q 'stichle.ewolution.cloud'; then echo "::error::Stichle stayed off"; exit 1; fi
+          # An update notice for Clinch is written into the script under its host, and leaves when it's
+          # taken back; an app that takes none is refused.
+          if curl -s $apps/v1/feedback.js | grep -q '__EWO_NOTICES__'; then echo "::error::the notices placeholder reached the apps"; exit 1; fi
+          curl -sf $apps/v1/feedback.js | grep -q '{"clinch.ewolution.cloud":null}'
+          notice() { curl -s -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' -H 'sec-fetch-site: same-origin' --data "$2" "$base/api/notices$1"; }
+          test "$(notice '' '{"app":"clinch","style":"banner","title":{"en":"CI notice"},"body":{"en":"Text"},"href":"/stats"}')" = 200
+          curl -sf $apps/v1/feedback.js | grep -q '"title":{"en":"CI notice"}'
+          test "$(notice '' '{"app":"stichle","style":"banner","title":{"en":"a"},"body":{"en":"b"}}')" = 404
+          test "$(notice /1/end '{}')" = 200
+          curl -sf $apps/v1/feedback.js | grep -q '{"clinch.ewolution.cloud":null}'
           curl -sI $base/ | grep -qi "content-security-policy: default-src 'self'"
           curl -sI $base/ | grep -i "content-security-policy" | grep -q "connect-src 'self';"
           curl -sI $base/ | grep -qi "cache-control: no-cache"
