@@ -6,7 +6,8 @@
 // localStorage, `ewo-notice`, says up to when this device is told: a notice that went out later is
 // news. A first visit sets it to now, so somebody new to the app is never told what changed in it.
 //
-// It waits until the page is calm: loaded, on screen, past its splash, no dialog open, nobody typing.
+// It waits until the page is calm: loaded, on screen, past its splash, no dialog open, nobody typing (an empty
+// field that has the cursor on a desktop is fine).
 // A game mustn't be interrupted: where the catalogue says `"notices": "start"` it shows on the app's
 // start page only (every room and solo game has a path or a hash of its own), and any app can hold it back with
 // `data-notice-wait` on <html> (Randomiser while it draws). A banner that is up when that begins goes
@@ -224,11 +225,14 @@ const held = (notice: Notice) => (notice.start && (location.pathname !== '/' || 
 function calm() {
   if (document.readyState !== 'complete' || document.visibilityState !== 'visible') return false;
   if (document.documentElement.classList.contains('splash')) return false;
-  if (document.querySelector('dialog[open], ewo-sheet[open], [aria-modal="true"], ewo-notice')) return false;
+  if (document.querySelector('dialog[open], ewo-sheet[open], ewo-guide[open], [aria-modal="true"], ewo-notice')) return false;
   for (const el of document.querySelectorAll('ewo-feedback')) if ((el as { busy?: boolean }).busy) return false;
   let active = document.activeElement;
   while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
-  return !active?.matches('input:not([type="checkbox"], [type="radio"], [type="range"], [type="button"]), textarea, select, [contenteditable=""], [contenteditable="true"]');
+  if (!active?.matches('input:not([type="checkbox"], [type="radio"], [type="range"], [type="button"]), textarea, select, [contenteditable=""], [contenteditable="true"]')) return true;
+  // A page may put the cursor in its first field (Fermata's link): empty, and without a keyboard on
+  // screen, that isn't somebody typing.
+  return active instanceof HTMLInputElement && !active.value && matchMedia('(pointer: fine)').matches;
 }
 
 /** Shows the app's live notice when this device should be told; `notice` null: none out, only a first visit noted. */
