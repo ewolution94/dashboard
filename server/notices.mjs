@@ -7,11 +7,18 @@
 // decides on the device whether to show it: once, and only to someone who used the app before the
 // notice went out. Nothing comes back, so there is no count of who saw it.
 //
+// The words come ready with the app: its manifest (ewo.config.json) may carry `notices`, one draft per
+// release note, `{ note, title: { en, de }, body: { en?, de }, href? }`, written with the commit. It's
+// announced with the settings when a version starts, so a draft is here when its release is live, and
+// Tell visitors on that note opens the form filled in. Nothing goes out by itself.
+//
 // An app has one live notice at most: the newest that wasn't ended, for 30 days. A visitor who missed
 // two updates sees the last one.
 
 export const LIMITS = { title: 60, body: 240, href: 200 };
 export const LIVE_DAYS = 30;
+/** Drafts kept per app, and the longest release note one can name. */
+export const DRAFTS = { max: 20, note: 300 };
 const STYLES = new Set(['banner', 'dialog']);
 
 const SCHEMA = `
@@ -24,6 +31,10 @@ const SCHEMA = `
     ended_at TEXT                    -- taken back by the owner, or replaced by a newer one
   );
   CREATE INDEX IF NOT EXISTS notices_app ON notices (app, id);
+  CREATE TABLE IF NOT EXISTS notice_drafts (
+    app TEXT PRIMARY KEY,
+    drafts TEXT NOT NULL             -- JSON: what the running version announced, newest first
+  );
 `;
 
 const line = (value) => (typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : '');
@@ -57,6 +68,20 @@ export function cleanNotice(body) {
   return { style: body.style, title, body: text, ...(href && { href }) };
 }
 
+/** The drafts of a manifest that can be used, newest first; the note's own sentence is the English text unless it says otherwise. */
+export function cleanDrafts(list) {
+  if (!Array.isArray(list)) return [];
+  return list
+    .slice(0, DRAFTS.max)
+    .map((draft) => {
+      const note = line(draft?.note);
+      if (!note || note.length > DRAFTS.note) return null;
+      const { error, style: _, ...words } = cleanNotice({ style: 'banner', title: draft.title, body: { ...draft.body, en: draft.body?.en || note }, href: draft.href });
+      return error ? null : { note, ...words };
+    })
+    .filter(Boolean);
+}
+
 /**
  * @param {{ apps?: () => string[], now?: () => Date, log?: (line: string) => void }} [options]
  *   apps: the slugs that take notices
@@ -72,6 +97,8 @@ export function createNotices(db, { apps = () => [], now = () => new Date(), log
     end: db.prepare('UPDATE notices SET ended_at = ? WHERE id = ? AND ended_at IS NULL'),
     endApp: db.prepare('UPDATE notices SET ended_at = ? WHERE app = ? AND ended_at IS NULL'),
     remove: db.prepare('DELETE FROM notices WHERE id = ?'),
+    drafts: db.prepare('SELECT app, drafts FROM notice_drafts'),
+    putDrafts: db.prepare('INSERT INTO notice_drafts (app, drafts) VALUES (?, ?) ON CONFLICT (app) DO UPDATE SET drafts = excluded.drafts'),
   };
 
   const until = (row) => new Date(Date.parse(row.at) + LIVE_DAYS * 24 * 3600_000);
@@ -85,6 +112,18 @@ export function createNotices(db, { apps = () => [], now = () => new Date(), log
 
     /** Every notice, newest first, the live ones marked. */
     list: () => q.all.all().map(toNotice),
+
+    /** The drafts a starting app announced with its manifest, in place of its last version's. */
+    announce(slug, list) {
+      if (!apps().includes(slug)) return;
+      const drafts = cleanDrafts(list);
+      const lost = (Array.isArray(list) ? list.length : 0) - drafts.length;
+      if (lost > 0) log(`notices: ${lost} of ${slug}'s drafts can't be used`);
+      q.putDrafts.run(slug, JSON.stringify(drafts));
+    },
+
+    /** Every draft by app. */
+    drafts: () => Object.fromEntries(q.drafts.all().filter((r) => apps().includes(r.app)).map((r) => [r.app, JSON.parse(r.drafts)])),
 
     /** Sends one out: from now on it's the app's live notice, and the one before it has ended. */
     add(slug, body) {

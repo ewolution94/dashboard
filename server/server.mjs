@@ -141,7 +141,7 @@ function widget() {
 }
 const signedIn = new WeakMap();
 const pageApi = createPageApi(dashboard, { who: (req) => signedIn.get(req) ?? null, feedback, errors, deploys, notes, notices });
-const appApi = createAppApi(dashboard, { feedback, errors, widget });
+const appApi = createAppApi(dashboard, { feedback, errors, notices, widget });
 const compressed = new Map();
 
 async function resolveFile(pathname) {

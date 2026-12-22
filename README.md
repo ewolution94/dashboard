@@ -157,6 +157,11 @@ and path as feedback, so no app's forwarder changes: the widget posts a batch to
   Nothing is sent back. The button fires a cancelable `ewo-notice-open` on the document (`{ href }`)
   for an app that routes in the page. API: `GET`/`POST /api/notices`, `PUT`/`DELETE /api/notices/<id>`,
   `POST /api/notices/<id>/end`.
+  **The words come with the release**: an app's `ewo.config.json` may carry `notices`, up to 20 drafts of
+  `{ note, title: { en, de }, body: { en?, de }, href? }`, `note` being the commit's `Release-note:`
+  sentence, letter for letter. The app announces them with its manifest when it starts; Tell visitors on
+  that note then opens the form filled in, still to be sent by hand. A draft that can't be used is
+  dropped with a line in the log.
 - **Telegram** (`server/alerts.mjs`), through Census, which holds the bot: **each bug report or idea
   as it comes in** (`POST /v1/alerts/feedback`), and **the day's errors once in the evening**
   (`POST /v1/alerts/errors`, 19:00 local or `DASHBOARD_DIGEST_AT`) — every group that became new or

@@ -175,7 +175,7 @@
           {#if !open}
             <div class="ops">
               {#if noticeApps.includes(n.site)}
-                <ewo-button size="sm" variant="quiet" onclick={() => notices?.start(n.site, n.text ?? n.note)}>{t('notices.from')}</ewo-button>
+                <ewo-button size="sm" variant="quiet" onclick={() => notices?.start(n.site, n.note, n.text)}>{t('notices.from')}</ewo-button>
               {/if}
               <ewo-button size="sm" variant="quiet" onclick={() => startEdit(n)}>{t('notes.edit')}</ewo-button>
               {#if n.text !== null}

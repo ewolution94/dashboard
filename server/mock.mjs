@@ -93,3 +93,13 @@ export function seedErrors(errors, clock) {
   clock.now = null;
   return () => deploys.map((d) => ({ ...d, at: d.at.toISOString(), ok: true }));
 }
+
+/** What Clinch would announce: the words for telling its visitors about one of the mock's notes. */
+export const noticeDraftsFixture = () => [
+  {
+    note: 'Opening a team’s row in the standings no longer stretches the division card next to it.',
+    title: { en: 'Calmer standings', de: 'Ruhigere Tabelle' },
+    body: { de: 'Wenn du ein Team in der Tabelle öffnest, wächst die Karte daneben nicht mehr mit.' },
+    href: '/',
+  },
+];

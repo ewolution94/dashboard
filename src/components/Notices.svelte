@@ -7,7 +7,7 @@
   import { onMount, tick } from 'svelte';
   import { toast } from '../../vendor/ewo/elements/toaster.js';
   import '../../widget/notice.ts';
-  import { addNotice, deleteNotice, editNotice, endNotice, getNotices, type NoticeStyle, type NoticeWords, type UpdateNotice } from '../lib/api.ts';
+  import { addNotice, deleteNotice, editNotice, endNotice, getNotices, type NoticeDraft, type NoticeStyle, type NoticeWords, type UpdateNotice } from '../lib/api.ts';
   import { data } from '../lib/data.svelte.ts';
   import { scopeName, when } from '../lib/describe.ts';
   import { locale, t } from '../lib/i18n/index.svelte.ts';
@@ -19,6 +19,7 @@
   let { apps = $bindable([]) }: { apps?: string[] } = $props();
 
   let notices = $state.raw<UpdateNotice[]>([]);
+  let drafts = $state.raw<Record<string, NoticeDraft[]>>({});
   let loaded = $state(false);
   let failed = $state(false);
   let busy = $state(false);
@@ -54,6 +55,7 @@
       const got = await getNotices();
       notices = got.notices;
       apps = got.apps;
+      drafts = got.drafts;
       failed = false;
     } catch {
       failed = true;
@@ -77,9 +79,13 @@
     form?.querySelector<HTMLElement>('ewo-field')?.focus();
   }
 
-  /** From a release note: its sentence is the text to start from. */
-  export function start(slug: string, note: string) {
-    void open('new', { app: slug, body: { en: note } });
+  /**
+   * From a release note: the words the app brought for it (title, German, the page its button opens),
+   * else the note's sentence to start from. `reworded` is the owner's wording on What's new, if any.
+   */
+  export function start(slug: string, note: string, reworded: string | null) {
+    const draft = drafts[slug]?.find((d) => d.note === note);
+    void open('new', { app: slug, title: draft?.title, body: { ...draft?.body, en: reworded ?? draft?.body.en ?? note }, href: draft?.href });
   }
 
   async function run(work: () => Promise<unknown>, done: string) {
@@ -128,7 +134,7 @@
         void send();
       }}
     >
-      <div class="top">
+      <div class="pick">
         {#if editing === 'new' && apps.length > 1}
           <ewo-segmented label={t('notices.app')} value={app} options={apps.map((slug) => ({ value: slug, label: name(slug) }))} onchange={(e) => (app = e.detail.value)}></ewo-segmented>
         {:else}
@@ -141,7 +147,7 @@
         <ewo-field label={t('notices.titleDe')} maxlength={MAX.title} counter value={titleDe} oninput={(e) => (titleDe = e.detail.value)}></ewo-field>
         <ewo-field multiline autogrow rows={3} label={t('notices.bodyEn')} maxlength={MAX.body} counter value={bodyEn} oninput={(e) => (bodyEn = e.detail.value)}></ewo-field>
         <ewo-field multiline autogrow rows={3} label={t('notices.bodyDe')} maxlength={MAX.body} counter value={bodyDe} oninput={(e) => (bodyDe = e.detail.value)}></ewo-field>
-        <ewo-field label={t('notices.link')} hint={t('notices.linkHint')} placeholder="/stats" maxlength={MAX.href} error={badLink ? t('notices.linkBad') : ''} value={href} oninput={(e) => (href = e.detail.value)}></ewo-field>
+        <ewo-field label={t('notices.link')} hint={clean(href) ? t('notices.linkHint') : t('notices.linkNone')} placeholder="/stats" maxlength={MAX.href} error={badLink ? t('notices.linkBad') : ''} value={href} oninput={(e) => (href = e.detail.value)}></ewo-field>
       </div>
       <p class="fine">{editing === 'new' ? t('notices.fine') : t('notices.fineEdit')}{#if replaces}&nbsp;{t('notices.replaces')}{/if}</p>
       <div class="acts">
@@ -197,7 +203,7 @@
   .form:not(:last-child) {
     border-bottom: 1px solid var(--ewo-line);
   }
-  .top {
+  .pick {
     display: flex;
     flex-wrap: wrap;
     align-items: center;

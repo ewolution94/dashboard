@@ -243,7 +243,12 @@ export interface UpdateNotice extends NoticeWords {
   endedAt: string | null;
 }
 
-export const getNotices = () => call<{ notices: UpdateNotice[]; apps: string[] }>('/api/notices');
+/** Words an app brought with its release, for the release note they belong to. */
+export interface NoticeDraft extends Omit<NoticeWords, 'style'> {
+  note: string;
+}
+
+export const getNotices = () => call<{ notices: UpdateNotice[]; apps: string[]; drafts: Record<string, NoticeDraft[]> }>('/api/notices');
 
 export const addNotice = (app: string, words: NoticeWords) => call<{ notice: UpdateNotice }>('/api/notices', { method: 'POST', body: JSON.stringify({ app, ...words }) });
 

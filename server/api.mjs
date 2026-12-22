@@ -22,14 +22,15 @@
 //   PUT  /api/errors/reports/<slug>   { on } — error reports from that app, on or off
 //   GET  /api/notes                   What's new's notes, hidden ones too, from Census (notes.mjs)
 //   PUT  /api/notes                   { deploy, note, hidden?, text? } — hide, show, reword (text null: as shipped)
-//   GET  /api/notices                 every update notice, newest first, and the apps that take them (notices.mjs)
+//   GET  /api/notices                 every update notice, newest first, the apps that take them, and
+//                                     the drafts those announced (notices.mjs)
 //   POST /api/notices                 { app, style, title: { en, de? }, body: { en, de? }, href? } — out at once
 //   PUT  /api/notices/<id>            the same without `app`: reworded, not shown again
 //   POST /api/notices/<id>/end        taken back
 //   DELETE /api/notices/<id>          gone from the list too
 //
 // The apps' API, on the internal port (the `ewolution` network only, never published):
-//   PUT  /v1/manifest/<slug>          the app's ewo.config.json
+//   PUT  /v1/manifest/<slug>          the app's ewo.config.json, its notice drafts included
 //   GET  /v1/config/<slug>            { family, app } with an ETag; 304 while nothing changed
 //   GET  /v1/resolved/<slug>          the values resolved here, for an app without a server
 //   GET  /v1/draft/<slug>/<id>        { key, value, at } of a draft, for the app's preview; 404 when gone
@@ -132,7 +133,7 @@ export function createPageApi(dashboard, { who = () => null, feedback = null, er
         return json(res, 405, { error: 'method' });
       }
       if (parts[0] === 'notices' && notices) {
-        if (parts.length === 1 && method === 'GET') return json(res, 200, { notices: notices.list(), apps: notices.apps() });
+        if (parts.length === 1 && method === 'GET') return json(res, 200, { notices: notices.list(), apps: notices.apps(), drafts: notices.drafts() });
         if (parts.length === 1 && method === 'POST') {
           const body = await readJson(req);
           return answer(res, notices.add(typeof body?.app === 'string' ? body.app : '', body));
@@ -193,7 +194,7 @@ const FEEDBACK_BODY = 16 * 1024;
  * The apps' API, for the internal port. `widget()` gives the feedback button's script as
  * `{ body, etag }`, or null before it's built.
  */
-export function createAppApi(dashboard, { feedback = null, errors = null, widget = () => null } = {}) {
+export function createAppApi(dashboard, { feedback = null, errors = null, notices = null, widget = () => null } = {}) {
   return async function api(req, res) {
     const { pathname } = new URL(req.url, 'http://localhost');
     if (pathname === '/v1/feedback.js' && feedback) {
@@ -238,8 +239,10 @@ export function createAppApi(dashboard, { feedback = null, errors = null, widget
     if (!SLUG.test(slug)) return json(res, 404, { error: 'not-found' });
     try {
       if (what === 'manifest' && req.method === 'PUT') {
-        const result = dashboard.announce(slug, await readJson(req));
+        const manifest = await readJson(req);
+        const result = dashboard.announce(slug, manifest);
         if (!result.ok) return json(res, result.status, { error: result.error, problems: result.problems });
+        notices?.announce(slug, manifest.notices);
         if (result.problems.length) console.warn(`manifest ${slug}: ${result.problems.join('; ')}`);
         res.writeHead(204).end();
         return true;

@@ -4,9 +4,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import http from 'node:http';
-import { createPageApi } from '../server/api.mjs';
+import { createAppApi, createPageApi } from '../server/api.mjs';
 import { byHost, NOTICES_TOKEN, withHosts } from '../server/feedback.mjs';
-import { cleanNotice, createNotices } from '../server/notices.mjs';
+import { cleanDrafts, cleanNotice, createNotices } from '../server/notices.mjs';
 
 const DAY = 24 * 3600_000;
 const notice = (extra = {}) => ({ style: 'banner', title: { en: 'Stats', de: 'Statistiken' }, body: { en: 'Leaders and ranks.' }, href: '/stats', ...extra });
@@ -70,6 +70,33 @@ test('the script carries the live notice under the app’s host, and only apps t
   // The pilot. An app that joins must relay the script, or its notice never shows.
   assert.deepEqual(catalog.apps.filter((a) => a.notices).map((a) => a.slug), ['clinch']);
   assert.ok(catalog.apps.filter((a) => a.notices).every((a) => a.feedback));
+});
+
+test('a draft names its release note, whose sentence is the English text unless it has its own', () => {
+  const draft = { note: 'You can choose your tabs.', title: { en: 'Your tabs', de: 'Deine Reiter' }, body: { de: 'Du wählst deine Reiter.' }, href: '/settings' };
+  assert.deepEqual(cleanDrafts([draft]), [{ ...draft, body: { en: draft.note, de: draft.body.de } }]);
+  assert.equal(cleanDrafts([{ ...draft, body: { en: 'Shorter.' } }])[0].body.en, 'Shorter.');
+  // One that can't be used doesn't take the others with it.
+  assert.equal(cleanDrafts([{ ...draft, href: '//x' }, null, { note: '' }, draft, { ...draft, title: { en: 'x'.repeat(61) } }]).length, 1);
+  for (const nothing of [undefined, null, {}, 'x']) assert.deepEqual(cleanDrafts(nothing), []);
+});
+
+test('a starting app announces its drafts with its manifest, and none of them goes out', async (t) => {
+  const { notices } = open(t);
+  const api = createAppApi({ announce: () => ({ ok: true, problems: [] }) }, { notices });
+  const server = http.createServer(async (req, res) => (await api(req, res)) || res.writeHead(404).end());
+  await new Promise((done) => server.listen(0, '127.0.0.1', done));
+  t.after(() => (server.closeAllConnections(), server.close()));
+  const start = (slug, list) => fetch(`http://127.0.0.1:${server.address().port}/v1/manifest/${slug}`, { method: 'PUT', body: JSON.stringify({ app: slug, version: 1, settings: {}, ...(list && { notices: list }) }) });
+  const draft = { note: 'A note.', title: { en: 'T' }, body: {} };
+  assert.equal((await start('clinch', [draft])).status, 204);
+  assert.equal(notices.drafts().clinch[0].body.en, 'A note.');
+  assert.deepEqual([notices.live().clinch, notices.list()], [null, []]);
+  await start('fundus', [draft]);
+  assert.equal(notices.drafts().fundus, undefined);
+  // The next version's list replaces the last one's.
+  await start('clinch');
+  assert.deepEqual(notices.drafts().clinch, []);
 });
 
 test('the page writes, rewords, takes back and deletes over HTTP', async (t) => {

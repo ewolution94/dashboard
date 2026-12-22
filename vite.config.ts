@@ -16,7 +16,7 @@ import { createNotices } from './server/notices.mjs';
 // @ts-expect-error: as above
 import { createNotes, notesFixture } from './server/notes.mjs';
 // @ts-expect-error: as above
-import { opsFixture, seedErrors, seedFeedback, seedMock } from './server/mock.mjs';
+import { noticeDraftsFixture, opsFixture, seedErrors, seedFeedback, seedMock } from './server/mock.mjs';
 
 // The dev server answers /api (the page's API) and /v1 (the apps' API, on its own port in
 // production) with the same code as production. `npm run dev` keeps its database in .dev/data, empty
@@ -53,6 +53,7 @@ function dashboardRoutes(): Plugin {
     const fixture = mock && process.env.DASHBOARD_EXAMPLES !== '0' ? seedErrors(errors, clock) : undefined;
     const deploys = createDeploys({ url: process.env.DASHBOARD_CENSUS ?? '', ...(mock && { fixture: fixture ?? (() => []) }) });
     const notices = createNotices(store.db, { apps: () => catalog.apps.filter((a: Entry) => a.notices === true).map((a: Entry) => a.slug) });
+    if (mock && process.env.DASHBOARD_EXAMPLES !== '0') notices.announce('clinch', noticeDraftsFixture());
     // The widget as `npm run build` last made it (dist/widget/feedback.js), for /v1/feedback.js.
     const widget = () => {
       const file = new URL('./dist/widget/feedback.js', import.meta.url);
@@ -62,7 +63,7 @@ function dashboardRoutes(): Plugin {
     };
     // What's new's notes: a real Census when DASHBOARD_CENSUS names one, else the mock's stand-in.
     const notes = createNotes({ url: process.env.DASHBOARD_CENSUS ?? '', ...(mock && !process.env.DASHBOARD_CENSUS && { fixture: notesFixture() }) });
-    routes = [createPageApi(dashboard, { who: () => 'dev@localhost', feedback, errors, deploys, notes, notices }), createAppApi(dashboard, { feedback, errors, widget })];
+    routes = [createPageApi(dashboard, { who: () => 'dev@localhost', feedback, errors, deploys, notes, notices }), createAppApi(dashboard, { feedback, errors, notices, widget })];
     return routes;
   };
   const middleware = async (req: any, res: any, next: (error?: unknown) => void) => {
