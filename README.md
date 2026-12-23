@@ -97,7 +97,7 @@ and the ETag follows), so the widget never defines `<ewo-feedback>` there and th
 `.feedback:has(ewo-feedback:not(:defined))` hides the row on the next page load; and the intake refuses
 that app's reports (403 `off`). No app changes. A page already open keeps its button until it reloads.
 
-**What the rows say** is the same in every app, one short line each (the user, 2026-12-23). The rest, what
+**What the rows say** is the same in every app, a short sentence or two each, two lines on a phone (the user, 2026-12-23). The rest, what
 goes out with feedback and with an error, sits behind the round i beside "Feedback", in a popover. An app
 with more to say about its own data puts it there: `<ewo-feedback><p slot="info">…</p></ewo-feedback>`,
 as Fundus and Linea do; without the script those words show as plain text.

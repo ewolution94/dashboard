@@ -13,7 +13,7 @@
 //   <ewo-feedback variant="button"></ewo-feedback>  just the button (a footer, a menu)
 //   document.querySelector('ewo-feedback').show()   from an app's own control
 //
-// The rows say the same in every app, one short line each. What there is to know about the visitor's data
+// The rows say the same in every app, two short lines each on a phone. What there is to know about the visitor's data
 // sits behind the round i beside "Feedback". An app with more to say about its own adds it there:
 //
 //   <ewo-feedback><p slot="info">Your files never leave this device.</p></ewo-feedback>
@@ -37,12 +37,12 @@ type Kind = 'bug' | 'idea';
 const WORDS = {
   en: {
     name: 'Feedback',
-    hint: 'A bug or an idea?',
+    hint: 'Found a bug, or have an idea for the app? Tell me about it.',
     about: 'What happens with your data',
     sent: 'Feedback is sent only when you press Send. With it go this page’s address, the screen size, language, theme, browser and any recent errors on the page.',
     also: 'If something breaks on a page, the error, the page’s address, your browser and screen size go to the owner so it can be fixed. Your IP address isn’t stored.',
     coffee: 'Coffee',
-    coffeeHint: 'The app stays free.',
+    coffeeHint: 'The app stays free. A coffee helps keep it running.',
     coffeeOpen: 'Buy me a coffee',
     imprint: 'Imprint',
     open: 'Send feedback',
@@ -69,12 +69,12 @@ const WORDS = {
   },
   de: {
     name: 'Feedback',
-    hint: 'Fehler oder Idee?',
+    hint: 'Einen Fehler gefunden oder eine Idee? Schreib mir.',
     about: 'Was mit deinen Daten passiert',
     sent: 'Feedback geht erst raus, wenn du auf Senden drückst. Mit dabei sind die Adresse dieser Seite, Bildschirmgröße, Sprache, Farbschema, Browser und die letzten Fehler auf der Seite.',
     also: 'Wenn auf einer Seite etwas schiefgeht, gehen die Fehlermeldung, die Adresse der Seite, dein Browser und die Bildschirmgröße an den Betreiber, damit es behoben werden kann. Deine IP-Adresse wird nicht gespeichert.',
     coffee: 'Kaffee',
-    coffeeHint: 'Die App bleibt kostenlos.',
+    coffeeHint: 'Die App bleibt kostenlos. Ein Kaffee hält sie am Laufen.',
     coffeeOpen: 'Kaffee spendieren',
     imprint: 'Impressum',
     open: 'Feedback senden',
