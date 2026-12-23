@@ -190,6 +190,15 @@
       "errors": true
     },
     {
+      "slug": "rewind",
+      "name": "Rewind",
+      "host": "rewind.ewolution.cloud",
+      "group": "web",
+      "feedback": true,
+      "notices": true,
+      "errors": true
+    },
+    {
       "slug": "aale-spiele",
       "name": "Aale Spiele",
       "host": "aale-spiele.ewolution.cloud",
