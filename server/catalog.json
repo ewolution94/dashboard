@@ -67,7 +67,8 @@
       "name": "Planum",
       "host": "planum.ewolution.cloud",
       "group": "web",
-      "repo": "room-play-space"
+      "repo": "room-play-space",
+      "feedback": true
     },
     {
       "slug": "axioma",
