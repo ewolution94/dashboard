@@ -75,7 +75,7 @@ const COFFEE_LITERAL = literal(COFFEE_TOKEN);
  * (server/notices.mjs), and where the coffee row shows, with its link (server/coffee.mjs), and an ETag
  * that changes with them.
  * @param {Buffer} built dist/widget/feedback.js
- * @param {{ off?: string[], errorsOn?: string[], notices?: Record<string, object | null>, coffee?: { url: string, apps: Record<string, string> } | null }} hosts
+ * @param {{ off?: string[], errorsOn?: string[], notices?: Record<string, object | null>, coffee?: { url: string, hosts: string[] } | null }} hosts
  */
 export function withHosts(built, { off = [], errorsOn = [], notices = {}, coffee = null } = {}) {
   const list = (hosts) => () => JSON.stringify([...hosts].sort());

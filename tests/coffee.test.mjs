@@ -25,7 +25,7 @@ test('off everywhere, and on only with a page', () => {
   assert.equal(coffee.setOn('census', true).error, 'unsupported');
   assert.equal(coffee.setOn('fundus', true).ok, true);
   assert.equal(coffee.setOn('taeterle', true).ok, true);
-  assert.deepEqual(coffee.live(APPS), { url: 'https://ko-fi.com/someone', apps: { 'fundus.x': 'Fundus', 'taeterle.x': 'Täterle' } });
+  assert.deepEqual(coffee.live(APPS), { url: 'https://ko-fi.com/someone', hosts: ['fundus.x', 'taeterle.x'] });
   coffee.setOn('taeterle', false);
   assert.deepEqual(coffee.state().on, ['fundus']);
   // No page: gone from every app at once, the switch kept for when there is one again.
@@ -43,7 +43,7 @@ test('only an https address without a login is a page', () => {
 
 test('the script carries it, and its ETag follows', () => {
   const built = Buffer.from(`c=\`${COFFEE_TOKEN}\`;`);
-  const coffee = { url: 'https://ko-fi.com/a', apps: { 'fundus.x': 'Fundus' } };
+  const coffee = { url: 'https://ko-fi.com/a', hosts: ['fundus.x'] };
   assert.equal(withHosts(built).body.toString(), 'c=(null);');
   assert.equal(withHosts(built, { coffee }).body.toString(), `c=(${JSON.stringify(coffee)});`);
   assert.notEqual(withHosts(built).etag, withHosts(built, { coffee }).etag);

@@ -47,12 +47,12 @@ export function createCoffee(db, { supported = () => true, now = () => new Date(
     /** For Dashboard's page: the address and the apps switched on. */
     state: () => ({ url: url(), on: on() }),
 
-    /** For the widget: the address and each app's host with its name, or null while nothing shows. */
+    /** For the widget: the address and the hosts where the row shows, or null while it shows nowhere. */
     live(entries) {
       const page = url();
       const slugs = new Set(on());
-      const apps = Object.fromEntries(entries.filter((a) => slugs.has(a.slug)).map((a) => [a.host, a.name]));
-      return page && Object.keys(apps).length ? { url: page, apps } : null;
+      const hosts = entries.filter((a) => slugs.has(a.slug)).flatMap((a) => a.host).sort();
+      return page && hosts.length ? { url: page, hosts } : null;
     },
 
     /** The row in one app, on or off. On needs a page to lead to. */

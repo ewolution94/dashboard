@@ -97,11 +97,16 @@ and the ETag follows), so the widget never defines `<ewo-feedback>` there and th
 `.feedback:has(ewo-feedback:not(:defined))` hides the row on the next page load; and the intake refuses
 that app's reports (403 `off`). No app changes. A page already open keeps its button until it reloads.
 
+**What the rows say** is the same in every app, one short line each (the user, 2026-12-23). The rest, what
+goes out with feedback and with an error, sits behind the round i beside "Feedback", in a popover. An app
+with more to say about its own data puts it there: `<ewo-feedback><p slot="info">…</p></ewo-feedback>`,
+as Fundus and Linea do; without the script those words show as plain text.
+
 **The coffee row** (`server/coffee.mjs`; `plans/coffee.md` in the workspace). The same page has a second
 switch per app, off by default, and one field for the page it leads to (`PUT /api/coffee/<slug>`,
 `PUT /api/coffee`; https only). The widget then draws "Buy me a coffee" under the Feedback row, a plain
 link in the app's own tokens, with the imprint's link under it; nothing loads from the payment service.
-The server writes the address and the hosts with their app names over `__EWO_COFFEE__`. It shows with
+The server writes the address and the hosts over `__EWO_COFFEE__`. It shows with
 Feedback off too, and nowhere while the address is empty. An app with an imprint link of its own beside
 the button puts `no-imprint` on `<ewo-feedback>`.
 

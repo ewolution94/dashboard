@@ -9,9 +9,16 @@
 // the strictest CSPs in the family allow no inline style. Every element is defined only if the page
 // hasn't already (an app with its own Folio keeps its own <ewo-sheet>).
 //
-//   <ewo-feedback></ewo-feedback>                 a settings row: "Feedback", a hint, the button
+//   <ewo-feedback></ewo-feedback>                 a settings row: "Feedback", a few words, the button
 //   <ewo-feedback variant="button"></ewo-feedback>  just the button (a footer, a menu)
 //   document.querySelector('ewo-feedback').show()   from an app's own control
+//
+// The rows say the same in every app, one short line each. What there is to know about the visitor's data
+// sits behind the round i beside "Feedback". An app with more to say about its own adds it there:
+//
+//   <ewo-feedback><p slot="info">Your files never leave this device.</p></ewo-feedback>
+//
+// Without the script those words show as plain text, unless the app hides the element until it's defined.
 //
 // Where the owner switched it on (Dashboard's /feedback/button, server/coffee.mjs), a second row asks
 // for a coffee: a plain link to their page at a payment service, and the imprint under it. An app with
@@ -30,10 +37,12 @@ type Kind = 'bug' | 'idea';
 const WORDS = {
   en: {
     name: 'Feedback',
-    hint: 'Found a bug, or have an idea?',
+    hint: 'A bug or an idea?',
+    about: 'What happens with your data',
+    sent: 'Feedback is sent only when you press Send. With it go this page’s address, the screen size, language, theme, browser and any recent errors on the page.',
     also: 'If something breaks on a page, the error, the page’s address, your browser and screen size go to the owner so it can be fixed. Your IP address isn’t stored.',
     coffee: 'Coffee',
-    coffeeHint: '{app} is free and stays free. Did it help you?',
+    coffeeHint: 'The app stays free.',
     coffeeOpen: 'Buy me a coffee',
     imprint: 'Imprint',
     open: 'Send feedback',
@@ -60,10 +69,12 @@ const WORDS = {
   },
   de: {
     name: 'Feedback',
-    hint: 'Einen Fehler gefunden oder eine Idee?',
+    hint: 'Fehler oder Idee?',
+    about: 'Was mit deinen Daten passiert',
+    sent: 'Feedback geht erst raus, wenn du auf Senden drückst. Mit dabei sind die Adresse dieser Seite, Bildschirmgröße, Sprache, Farbschema, Browser und die letzten Fehler auf der Seite.',
     also: 'Wenn auf einer Seite etwas schiefgeht, gehen die Fehlermeldung, die Adresse der Seite, dein Browser und die Bildschirmgröße an den Betreiber, damit es behoben werden kann. Deine IP-Adresse wird nicht gespeichert.',
     coffee: 'Kaffee',
-    coffeeHint: '{app} ist kostenlos und bleibt es. Hat es dir geholfen?',
+    coffeeHint: 'Die App bleibt kostenlos.',
     coffeeOpen: 'Kaffee spendieren',
     imprint: 'Impressum',
     open: 'Feedback senden',
@@ -149,6 +160,7 @@ const ICONS = {
   coffee: icon('<path d="M10 2v2"/><path d="M14 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/><path d="M6 2v2"/>', 15),
   bug: icon('<path d="m8 2 1.88 1.88"/><path d="M14.12 3.88 16 2"/><path d="M9 7.13v-1a3.003 3.003 0 1 1 6 0v1"/><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6"/><path d="M12 20v-9"/><path d="M6.53 9C4.6 8.8 3 7.1 3 5"/><path d="M6 13H2"/><path d="M3 21c0-2.1 1.7-3.9 3.8-4"/><path d="M20.97 5c0 2.1-1.6 3.8-3.5 4"/><path d="M22 13h-4"/><path d="M17.2 17c2.1.1 3.8 1.9 3.8 4"/>'),
   idea: icon('<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>'),
+  info: icon('<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>', 15),
   check: icon('<path d="M20 6 9 17l-5-5"/>', 22),
 };
 
@@ -164,11 +176,32 @@ const styles = css`
   :host([variant='button']) .rows { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   :host([variant='button']) .coffee { margin: 0; padding: 0; border: 0; }
   :host([variant='button']) .imprint { margin: 0 0 0 4px; }
-  :host([variant='button']) .name { display: none; }
+  /* Just the buttons, and the i where it belongs. */
+  :host([variant='button']) .row:not([hidden]) { gap: 4px; }
+  :host([variant='button']) :is(.title span, .name small, .name:not(:has(.info))) { display: none; }
   .name { display: grid; gap: 2px; min-width: 0; font-size: 14px; color: var(--ewo-fg); }
   .name small { font-size: 12px; line-height: 1.35; color: var(--ewo-fg-3); }
-  .name .also { margin-top: 3px; font-size: 11px; line-height: 1.4; color: var(--ewo-fg-4, var(--ewo-fg-3)); }
-  .also[hidden] { display: none; }
+  .title { display: flex; align-items: center; gap: 6px; }
+  .info { position: relative; flex: none; display: grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; color: var(--ewo-fg-3); }
+  .info[hidden] { display: none; }
+  /* A finger's worth of room around the small i, without making the row taller. */
+  .info::after { content: ''; position: absolute; inset: -14px; }
+  @media (hover: hover) and (pointer: fine) { .info:hover { color: var(--ewo-fg); } }
+  :host([variant='button']) .info { width: 30px; height: 30px; }
+  :host([variant='button']) .info::after { inset: -7px 0; }
+  .tip {
+    position: fixed; inset: auto; box-sizing: border-box; width: min(320px, calc(100vw - 32px)); margin: 0; padding: 14px 16px; overflow: auto; overscroll-behavior: contain;
+    border: 1px solid var(--ewo-line-strong, currentColor); border-radius: var(--ewo-r-md, 12px);
+    background: var(--ewo-bg-raised, Canvas); background-clip: padding-box; color: var(--ewo-fg-2); box-shadow: 0 10px 30px rgb(0 0 0 / 0.18);
+    font-size: 13px; line-height: 1.45; text-align: start; opacity: 0;
+  }
+  .tip.placed { opacity: 1; }
+  .tip p { margin: 0; }
+  /* The app's own rules for a paragraph would win over these without !important. */
+  .tip ::slotted(*) { margin: 0 !important; padding: 0 !important; font: inherit !important; color: inherit !important; }
+  .more { display: grid; gap: 8px; }
+  .tip [hidden] { display: none; }
+  .tip p:not([hidden]) ~ :is(p, .more) { margin-top: 8px; }
   .open {
     flex: none; display: inline-flex; align-items: center; gap: 7px; min-height: 34px; padding: 0 14px;
     border-radius: var(--ewo-r-pill, 999px); border: 1px solid var(--ewo-line-strong, currentColor);
@@ -219,7 +252,7 @@ const styles = css`
 // The hosts where error reports are on, written over this string by Dashboard's server as it serves the
 // script (server/feedback.mjs, withHosts; the switch is server/errors.mjs). Anything but a list, as in
 // `vite dev`, means off. There the page's errors go to Dashboard on their own (capture.ts), and the
-// row says so in a third line.
+// words behind the i say so.
 const ERRORS_ON: unknown = '__EWO_ERRORS_ON__';
 const errorReports = Array.isArray(ERRORS_ON) && ERRORS_ON.includes(location.host);
 
@@ -228,11 +261,11 @@ const errorReports = Array.isArray(ERRORS_ON) && ERRORS_ON.includes(location.hos
 const OFF: unknown = '__EWO_FEEDBACK_OFF__';
 const feedbackOff = Array.isArray(OFF) && OFF.includes(location.host);
 
-// The coffee row, written in the same way: the page it leads to and each app where it's on, by host,
-// with its name (server/coffee.mjs). Null while it shows nowhere; a string in `vite dev`.
+// The coffee row, written in the same way: the page it leads to and the hosts where it's on
+// (server/coffee.mjs). Null while it shows nowhere; a string in `vite dev`.
 const COFFEE: unknown = '__EWO_COFFEE__';
-const coffeeAll = Object(COFFEE) as { url?: string; apps?: Record<string, string> };
-const coffeeApp = coffeeAll.url && Object.hasOwn(coffeeAll.apps ?? {}, location.host) ? coffeeAll.apps![location.host] : '';
+const coffeeAll = Object(COFFEE) as { url?: string; hosts?: string[] };
+const coffeeUrl = coffeeAll.hosts?.includes(location.host) ? (coffeeAll.url ?? '') : '';
 const IMPRINT = 'https://ewolution.cloud/imprint/';
 
 class EwoFeedback extends EwoElement {
@@ -252,24 +285,33 @@ class EwoFeedback extends EwoElement {
   #trap!: HTMLInputElement;
   #msg!: HTMLElement;
   #send!: HTMLButtonElement;
+  #info!: HTMLButtonElement;
+  #tip!: HTMLElement;
 
   constructor() {
     super();
+    // On the first row that shows: Feedback, or Coffee where Feedback is off.
+    const info = `<button class="info" type="button" popovertarget="tip">${ICONS.info}</button>`;
     this.root.innerHTML = `
       <div class="rows">
       <div class="row fb"${feedbackOff ? ' hidden' : ''}>
-        <span class="name"><span data-w="name"></span><small data-w="hint"></small><small class="also" data-w="also"${errorReports ? '' : ' hidden'}></small></span>
+        <span class="name"><span class="title"><span data-w="name"></span>${feedbackOff ? '' : info}</span><small data-w="hint"></small></span>
         <button class="open" type="button" part="button">${ICONS.message}<span data-w="open"></span></button>
       </div>
       ${
-        coffeeApp
+        coffeeUrl
           ? `<div class="row coffee">
-        <span class="name"><span data-w="coffee"></span><small data-w="coffeeHint"></small></span>
+        <span class="name"><span class="title"><span data-w="coffee"></span>${feedbackOff ? info : ''}</span><small data-w="coffeeHint"></small></span>
         <a class="open" part="button" target="_blank" rel="noopener noreferrer">${ICONS.coffee}<span data-w="coffeeOpen"></span></a>
       </div>
       <a class="imprint" href="${IMPRINT}" target="_blank" rel="noopener" data-w="imprint"></a>`
           : ''
       }
+      </div>
+      <div class="tip" id="tip" popover role="note">
+        <p data-w="sent"${feedbackOff ? ' hidden' : ''}></p>
+        <p data-w="also"${errorReports ? '' : ' hidden'}></p>
+        <div class="more"><slot name="info"></slot></div>
       </div>
       <ewo-sheet>
         <span slot="heading" data-w="heading"></span>
@@ -304,8 +346,23 @@ class EwoFeedback extends EwoElement {
     this.#trap = $('.hp');
     this.#msg = $('.msg');
     this.#send = $('.send');
+    this.#info = $('.info');
+    this.#tip = $('.tip');
 
-    if (coffeeApp) $<HTMLAnchorElement>('.coffee .open').href = coffeeAll.url!;
+    if (coffeeUrl) $<HTMLAnchorElement>('.coffee .open').href = coffeeUrl;
+    // Nothing to tell where Feedback and error reports are off and the app adds nothing.
+    const slot = $<HTMLSlotElement>('.tip slot');
+    const told = () => {
+      const more = slot.assignedElements().length > 0;
+      slot.parentElement!.hidden = !more;
+      this.#info.hidden = feedbackOff && !errorReports && !more;
+    };
+    slot.addEventListener('slotchange', told);
+    told();
+    this.#tip.addEventListener('toggle', (e) => {
+      if ((e as ToggleEvent).newState === 'open') this.#follow();
+      else this.#tip.classList.remove('placed');
+    });
     $('.fb .open').addEventListener('click', () => this.show());
     $('.cancel').addEventListener('click', () => this.#sheet.close());
     this.#send.addEventListener('click', () => (this.#sent ? this.#sheet.close() : void this.#submit()));
@@ -353,6 +410,7 @@ class EwoFeedback extends EwoElement {
   }
 
   disconnectedCallback() {
+    removeEventListener('pointerdown', this.#outside, true);
     this.#off?.();
     this.#outer?.disconnect();
     this.#outer = undefined;
@@ -361,6 +419,40 @@ class EwoFeedback extends EwoElement {
   attributeChangedCallback() {
     this.#words();
   }
+
+  // The words behind the i, in the top layer over the app's own sheet: above the i, or below it where
+  // there's more room, and closed once the i moves (the sheet scrolls or slides away). A sheet's scroll
+  // stays inside its shadow root, so the i's place is looked at each frame while the words are open.
+  #follow() {
+    const { left, top, bottom, width } = this.#info.getBoundingClientRect();
+    const gap = 10;
+    const edge = 16;
+    const above = top - gap - edge;
+    const below = innerHeight - bottom - gap - edge;
+    const up = above >= Math.min(this.#tip.scrollHeight + 2, below);
+    const style = this.#tip.style;
+    style.maxHeight = `${Math.max(up ? above : below, 80)}px`;
+    // Over the i, reaching towards the middle of the window, so it stays within the app's sheet.
+    const x = left + width / 2;
+    const wide = this.#tip.offsetWidth;
+    style.left = `${Math.max(edge, Math.min(x < innerWidth / 2 ? x - 28 : x + 28 - wide, innerWidth - wide - edge))}px`;
+    style.top = `${up ? Math.max(edge, top - gap - this.#tip.offsetHeight) : bottom + gap}px`;
+    this.#tip.classList.add('placed');
+    addEventListener('pointerdown', this.#outside, true);
+    const watch = () => {
+      if (!this.#tip.matches(':popover-open')) return removeEventListener('pointerdown', this.#outside, true);
+      const now = this.#info.getBoundingClientRect();
+      if (Math.abs(now.top - top) > 2 || Math.abs(now.left - left) > 2) this.#tip.hidePopover();
+      requestAnimationFrame(watch);
+    };
+    requestAnimationFrame(watch);
+  }
+
+  // iOS before 18.3 doesn't close a popover on a tap beside it.
+  #outside = (e: Event) => {
+    const path = e.composedPath();
+    if (!path.includes(this.#tip) && !path.includes(this.#info) && this.#tip.matches(':popover-open')) this.#tip.hidePopover();
+  };
 
   /** The sheet is open or a report is on its way: the page's error batch waits (capture.ts). */
   get busy() {
@@ -379,7 +471,8 @@ class EwoFeedback extends EwoElement {
 
   #words() {
     const w = this.#w;
-    for (const node of this.root.querySelectorAll<HTMLElement>('[data-w]')) node.textContent = w[node.dataset.w as keyof Words].replace('{app}', () => coffeeApp);
+    for (const node of this.root.querySelectorAll<HTMLElement>('[data-w]')) node.textContent = w[node.dataset.w as keyof Words];
+    for (const node of [this.#info, this.#tip]) node.setAttribute('aria-label', w.about);
     const open = this.getAttribute('label');
     if (open) (this.root.querySelector('[data-w="open"]') as HTMLElement).textContent = open;
     this.#sheet.setAttribute('label', w.heading);
@@ -463,7 +556,7 @@ class EwoFeedback extends EwoElement {
 
 // Switched off, and no coffee row either: the element is never defined, so each app's
 // `.feedback:has(ewo-feedback:not(:defined))` keeps the whole row hidden.
-if (!feedbackOff || coffeeApp) define('ewo-feedback', EwoFeedback);
+if (!feedbackOff || coffeeUrl) define('ewo-feedback', EwoFeedback);
 
 // The update notices, by host: only the apps that take them are in there, with their live notice or
 // null (server/notices.mjs, written in like the two lists above). Any other app's page stops here.
