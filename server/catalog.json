@@ -180,6 +180,15 @@
       "errors": true
     },
     {
+      "slug": "mememaker",
+      "name": "Mememaker",
+      "host": "mememaker.ewolution.cloud",
+      "group": "web",
+      "feedback": true,
+      "notices": true,
+      "errors": true
+    },
+    {
       "slug": "aale-spiele",
       "name": "Aale Spiele",
       "host": "aale-spiele.ewolution.cloud",
