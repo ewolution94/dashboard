@@ -13,7 +13,8 @@
 //   <ewo-feedback variant="button"></ewo-feedback>  just the button (a footer, a menu)
 //   document.querySelector('ewo-feedback').show()   from an app's own control
 //
-// The rows say the same in every app, two short lines each on a phone. What there is to know about the visitor's data
+// The rows say the same in every app, two short lines each on a phone; the owner can word them otherwise in
+// Dashboard (server/texts.mjs), the defaults are in row-texts.ts. What there is to know about the visitor's data
 // sits behind the round i beside "Feedback". An app with more to say about its own adds it there:
 //
 //   <ewo-feedback><p slot="info">Your files never leave this device.</p></ewo-feedback>
@@ -30,6 +31,7 @@ import { EwoElement, css, define, effectiveTheme, onPageLanguage, pageLanguage }
 import '../vendor/ewo/elements/sheet.js';
 import type { EwoSheet } from '../vendor/ewo/elements/sheet.js';
 import { startCapture } from './capture.ts';
+import { ROW_TEXTS } from './row-texts.ts';
 import { startNotices, type Notice } from './notice.ts';
 
 type Kind = 'bug' | 'idea';
@@ -37,12 +39,12 @@ type Kind = 'bug' | 'idea';
 const WORDS = {
   en: {
     name: 'Feedback',
-    hint: 'Found a bug, or have an idea for the app? Tell me about it.',
+    hint: ROW_TEXTS.feedback.en,
     about: 'What happens with your data',
     sent: 'Feedback is sent only when you press Send. With it go this page’s address, the screen size, language, theme, browser and any recent errors on the page.',
     also: 'If something breaks on a page, the error, the page’s address, your browser and screen size go to the owner so it can be fixed. Your IP address isn’t stored.',
     coffee: 'Coffee',
-    coffeeHint: 'The app stays free. A coffee helps keep it running.',
+    coffeeHint: ROW_TEXTS.coffee.en,
     coffeeOpen: 'Buy me a coffee',
     imprint: 'Imprint',
     open: 'Send feedback',
@@ -69,12 +71,12 @@ const WORDS = {
   },
   de: {
     name: 'Feedback',
-    hint: 'Einen Fehler gefunden oder eine Idee? Schreib mir.',
+    hint: ROW_TEXTS.feedback.de,
     about: 'Was mit deinen Daten passiert',
     sent: 'Feedback geht erst raus, wenn du auf Senden drückst. Mit dabei sind die Adresse dieser Seite, Bildschirmgröße, Sprache, Farbschema, Browser und die letzten Fehler auf der Seite.',
     also: 'Wenn auf einer Seite etwas schiefgeht, gehen die Fehlermeldung, die Adresse der Seite, dein Browser und die Bildschirmgröße an den Betreiber, damit es behoben werden kann. Deine IP-Adresse wird nicht gespeichert.',
     coffee: 'Kaffee',
-    coffeeHint: 'Die App bleibt kostenlos. Ein Kaffee hält sie am Laufen.',
+    coffeeHint: ROW_TEXTS.coffee.de,
     coffeeOpen: 'Kaffee spendieren',
     imprint: 'Impressum',
     open: 'Feedback senden',
@@ -266,6 +268,16 @@ const feedbackOff = Array.isArray(OFF) && OFF.includes(location.host);
 const COFFEE: unknown = '__EWO_COFFEE__';
 const coffeeAll = Object(COFFEE) as { url?: string; hosts?: string[] };
 const coffeeUrl = coffeeAll.hosts?.includes(location.host) ? (coffeeAll.url ?? '') : '';
+
+// The owner's own words for the two rows, by row and language, written in the same way (server/texts.mjs):
+// they take the place of the defaults, before anything is drawn.
+const TEXTS: unknown = '__EWO_TEXTS__';
+const own = Object(TEXTS) as Partial<Record<'feedback' | 'coffee', Partial<Record<'en' | 'de', string>>>>;
+for (const lang of ['en', 'de'] as const) {
+  WORDS[lang].hint = own.feedback?.[lang] || WORDS[lang].hint;
+  WORDS[lang].coffeeHint = own.coffee?.[lang] || WORDS[lang].coffeeHint;
+}
+
 const IMPRINT = 'https://ewolution.cloud/imprint/';
 
 class EwoFeedback extends EwoElement {

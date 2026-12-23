@@ -22,6 +22,7 @@ import { createDeploys } from './deploys.mjs';
 import { createNotes } from './notes.mjs';
 import { createNotices } from './notices.mjs';
 import { createCoffee } from './coffee.mjs';
+import { createTexts } from './texts.mjs';
 import { createErrors } from './errors.mjs';
 import { bugReports, byHost, createFeedback, withHosts } from './feedback.mjs';
 import { createGuard } from './guard.mjs';
@@ -122,9 +123,11 @@ const notes = createNotes({ url: census });
 const notices = createNotices(store.db, { apps: () => catalog.apps.filter((a) => a.notices).map((a) => a.slug), start: (slug) => catalog.apps.some((a) => a.slug === slug && a.notices === 'start') });
 // The coffee row in the apps' settings, through the same script (coffee.mjs): off until switched on.
 const coffee = createCoffee(store.db, { supported: (slug) => catalog.apps.some((a) => a.slug === slug && a.feedback === true) });
+// What the Feedback and Coffee rows say, where the owner worded them, the same way (texts.mjs).
+const texts = createTexts(store.db);
 // The feedback button's script, built beside the page (widget/feedback.ts) and relayed by every
 // app's /_f.js; read once, then served with the hosts written in where the owner switched the button
-// off, where error reports are on, the notices that are out, and where the coffee row shows.
+// off, where error reports are on, the notices that are out, where the coffee row shows, and the rows' texts.
 let builtWidget;
 let served = { hosts: null, script: null };
 function widget() {
@@ -137,13 +140,13 @@ function widget() {
   }
   if (!builtWidget) return null;
   const host = (slug) => catalog.apps.find((a) => a.slug === slug)?.host ?? [];
-  const lists = { off: feedback.off().flatMap(host), errorsOn: errors.on().flatMap(host), notices: byHost(notices.live(), host), coffee: coffee.live(catalog.apps) };
+  const lists = { off: feedback.off().flatMap(host), errorsOn: errors.on().flatMap(host), notices: byHost(notices.live(), host), coffee: coffee.live(catalog.apps), texts: texts.state() };
   const key = JSON.stringify(lists);
   if (served.hosts !== key) served = { hosts: key, script: withHosts(builtWidget, lists) };
   return served.script;
 }
 const signedIn = new WeakMap();
-const pageApi = createPageApi(dashboard, { who: (req) => signedIn.get(req) ?? null, feedback, errors, deploys, notes, notices, coffee });
+const pageApi = createPageApi(dashboard, { who: (req) => signedIn.get(req) ?? null, feedback, errors, deploys, notes, notices, coffee, texts });
 const appApi = createAppApi(dashboard, { feedback, errors, notices, widget });
 const compressed = new Map();
 

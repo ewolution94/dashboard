@@ -7,7 +7,8 @@
 
 import { toast } from '../../vendor/ewo/elements/toaster.js';
 import type { Json } from '../../vendor/ewo/elements/config-core.js';
-import { ApiError, forgetApp, getState, putCoffee, putCoffeePage, putErrorReports, putFeedbackButton, putValue, revert as postRevert, type Revision, type State } from './api.ts';
+import { ApiError, forgetApp, getState, putCoffee, putCoffeePage, putErrorReports, putFeedbackButton, putRowText, putValue, revert as postRevert, type Revision, type State } from './api.ts';
+import type { Row, RowLang } from '../../widget/row-texts.ts';
 import { t } from './i18n/index.svelte.ts';
 
 const id = (scope: string, key: string) => `${scope}\u0000${key}`;
@@ -166,6 +167,24 @@ class Data {
       if (error instanceof ApiError && error.code === 'bad-url') return false;
       this.#refused(error);
       return true;
+    } finally {
+      this.#sending.delete(k);
+    }
+  }
+
+  /** What a row says in one language, '' for the default; shown at once, put back if refused. */
+  async setRowText(row: Row, lang: RowLang, text: string) {
+    const state = this.state;
+    if (!state) return;
+    const show = (value: string) => (this.state = { ...this.state!, texts: { ...this.state!.texts, [row]: { ...this.state!.texts?.[row], [lang]: value || undefined } } });
+    show(text);
+    const k = `text\u0000${row}\u0000${lang}`;
+    this.#sending.add(k);
+    try {
+      show((await putRowText(row, lang, text)).text);
+    } catch (error) {
+      this.#refused(error);
+      await this.load();
     } finally {
       this.#sending.delete(k);
     }

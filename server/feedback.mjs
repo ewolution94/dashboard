@@ -62,24 +62,26 @@ export const OFF_TOKEN = '__EWO_FEEDBACK_OFF__';
 export const ERRORS_TOKEN = '__EWO_ERRORS_ON__';
 export const NOTICES_TOKEN = '__EWO_NOTICES__';
 export const COFFEE_TOKEN = '__EWO_COFFEE__';
+export const TEXTS_TOKEN = '__EWO_TEXTS__';
 const literal = (token) => new RegExp(`(["'\`])${token}\\1`, 'g');
 const OFF_LITERAL = literal(OFF_TOKEN);
 const ERRORS_LITERAL = literal(ERRORS_TOKEN);
 const NOTICES_LITERAL = literal(NOTICES_TOKEN);
 const COFFEE_LITERAL = literal(COFFEE_TOKEN);
+const TEXTS_LITERAL = literal(TEXTS_TOKEN);
 
 /**
  * The widget as every app relays it: the built script with the hosts written in where the button is
  * off (the widget doesn't define itself there), where error reports are on (server/errors.mjs; the
  * widget catches errors only there), where update notices show, with the live one
- * (server/notices.mjs), and where the coffee row shows, with its link (server/coffee.mjs), and an ETag
- * that changes with them.
+ * (server/notices.mjs), where the coffee row shows, with its link (server/coffee.mjs), and the owner's
+ * own words for the two rows (server/texts.mjs), and an ETag that changes with them.
  * @param {Buffer} built dist/widget/feedback.js
- * @param {{ off?: string[], errorsOn?: string[], notices?: Record<string, object | null>, coffee?: { url: string, hosts: string[] } | null }} hosts
+ * @param {{ off?: string[], errorsOn?: string[], notices?: Record<string, object | null>, coffee?: { url: string, hosts: string[] } | null, texts?: Record<string, Record<string, string>> }} hosts
  */
-export function withHosts(built, { off = [], errorsOn = [], notices = {}, coffee = null } = {}) {
+export function withHosts(built, { off = [], errorsOn = [], notices = {}, coffee = null, texts = {} } = {}) {
   const list = (hosts) => () => JSON.stringify([...hosts].sort());
-  const body = Buffer.from(built.toString('utf8').replace(OFF_LITERAL, list(off)).replace(ERRORS_LITERAL, list(errorsOn)).replace(NOTICES_LITERAL, () => `(${JSON.stringify(notices)})`).replace(COFFEE_LITERAL, () => `(${JSON.stringify(coffee)})`));
+  const body = Buffer.from(built.toString('utf8').replace(OFF_LITERAL, list(off)).replace(ERRORS_LITERAL, list(errorsOn)).replace(NOTICES_LITERAL, () => `(${JSON.stringify(notices)})`).replace(COFFEE_LITERAL, () => `(${JSON.stringify(coffee)})`).replace(TEXTS_LITERAL, () => `(${JSON.stringify(texts)})`));
   return { body, etag: `"${createHash('sha256').update(body).digest('base64url').slice(0, 16)}"` };
 }
 

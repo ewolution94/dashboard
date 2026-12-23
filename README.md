@@ -102,6 +102,12 @@ goes out with feedback and with an error, sits behind the round i beside "Feedba
 with more to say about its own data puts it there: `<ewo-feedback><p slot="info">…</p></ewo-feedback>`,
 as Fundus and Linea do; without the script those words show as plain text.
 
+**The owner's own words** (`server/texts.mjs`). The same page has a field per row and language for that line
+(`PUT /api/texts/<row>`, up to 120 characters). Only what differs from the default (`widget/row-texts.ts`) is
+kept, in `row_texts`; the server writes it over `__EWO_TEXTS__`, so it shows in every app on its next page
+load, without a release. Emptied, the default is back. What the i says isn't among them: it has to match what
+the code really sends.
+
 **The coffee row** (`server/coffee.mjs`; `plans/coffee.md` in the workspace). The same page has a second
 switch per app, off by default, and one field for the page it leads to (`PUT /api/coffee/<slug>`,
 `PUT /api/coffee`; https only). The widget then draws "Buy me a coffee" under the Feedback row, a plain

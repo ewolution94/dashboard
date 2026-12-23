@@ -16,6 +16,8 @@
 //   PUT  /api/feedback/button/<slug>  { show } — the feedback button in that app, shown or not
 //   PUT  /api/coffee                  { url } — the page the coffee row leads to, '' for none (coffee.mjs)
 //   PUT  /api/coffee/<slug>           { show } — the coffee row in that app, shown or not
+//   PUT  /api/texts/<row>             { lang, text } — what the feedback or coffee row says, '' for the
+//                                     default (texts.mjs)
 //   GET  /api/errors                  every error group (its last occurrences, errors per hour), the counts
 //                                     by status, and the deploys of 30 days with the errors around each
 //   GET  /api/errors/<id>             one group opened: every occurrence's time, the facts, a matching bug
@@ -70,7 +72,7 @@ export async function readJson(req, max = MAX_BODY) {
 const answer = (res, result, ok = (r) => r) => (result.ok ? json(res, 200, ok(result)) : json(res, result.status, { error: result.error, ...(result.problems && { problems: result.problems }), ...('current' in result && { current: result.current, rev: result.rev }) }));
 
 /** The page's API. `who(req)` names the signed-in person for the history. */
-export function createPageApi(dashboard, { who = () => null, feedback = null, errors = null, deploys = null, notes = null, notices = null, coffee = null } = {}) {
+export function createPageApi(dashboard, { who = () => null, feedback = null, errors = null, deploys = null, notes = null, notices = null, coffee = null, texts = null } = {}) {
   return async function api(req, res) {
     const { pathname, searchParams } = new URL(req.url, 'http://localhost');
     if (!pathname.startsWith('/api/')) return false;
@@ -83,6 +85,7 @@ export function createPageApi(dashboard, { who = () => null, feedback = null, er
           ...(feedback && { feedback: feedback.counts(), feedbackOff: feedback.off() }),
           ...(errors && { errors: errors.counts(), errorsOn: errors.on() }),
           ...(coffee && { coffee: coffee.state() }),
+          ...(texts && { texts: texts.state() }),
         });
       }
       if (parts[0] === 'coffee' && coffee && parts.length <= 2) {
@@ -92,6 +95,11 @@ export function createPageApi(dashboard, { who = () => null, feedback = null, er
         if (parts.length === 1) return answer(res, coffee.setPage(body?.url));
         if (typeof body?.show !== 'boolean') return json(res, 400, { error: 'no-show' });
         return answer(res, coffee.setOn(parts[1], body.show));
+      }
+      if (parts[0] === 'texts' && texts && parts.length === 2) {
+        if (method !== 'PUT') return json(res, 405, { error: 'method' });
+        const body = await readJson(req);
+        return answer(res, texts.set(parts[1], body?.lang, body?.text));
       }
       if (parts[0] === 'errors' && errors) {
         if (parts.length === 1 && method === 'GET') {

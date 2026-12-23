@@ -117,6 +117,13 @@ jobs:
           if curl -s $apps/v1/feedback.js | grep -q '__EWO_FEEDBACK_OFF__'; then echo "::error::the placeholder reached the apps"; exit 1; fi
           if curl -s $apps/v1/feedback.js | grep -q '__EWO_ERRORS_ON__'; then echo "::error::the errors placeholder reached the apps"; exit 1; fi
           if curl -s $apps/v1/feedback.js | grep -q '__EWO_COFFEE__'; then echo "::error::the coffee placeholder reached the apps"; exit 1; fi
+          # What the rows say: the owner's words are in the script, and gone again when emptied.
+          if curl -s $apps/v1/feedback.js | grep -q '__EWO_TEXTS__'; then echo "::error::the texts placeholder reached the apps"; exit 1; fi
+          text() { curl -s -o /dev/null -w '%{http_code}' -X PUT -H 'content-type: application/json' -H 'sec-fetch-site: same-origin' --data "{\"lang\":\"en\",\"text\":\"$1\"}" $base/api/texts/coffee; }
+          test "$(text 'CI says thanks')" = 200
+          curl -sf $apps/v1/feedback.js | grep -q '"coffee":{"en":"CI says thanks"}'
+          test "$(text '')" = 200
+          if curl -s $apps/v1/feedback.js | grep -q 'CI says thanks'; then echo "::error::the owner's text stayed"; exit 1; fi
           curl -sf $base/api/state | grep -q '"coffee":{"url":"","on":\[\]}'
           curl -sf $apps/v1/feedback.js | grep -q 'verso.ewolution.cloud'
           curl -sf $base/api/state | grep -q '"errorsOn":\["clinch"'

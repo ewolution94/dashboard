@@ -5,8 +5,12 @@
   to. The apps without the script yet are one greyed line at the end. A switch changes that app on its
   next page load: the script every app relays carries the hosts. Dashboard refuses reports from an app
   whose Feedback is off, and Coffee needs its page's address first.
+
+  Under them, what the two rows say, in both languages (server/texts.mjs): each field holds the text the
+  apps show, the default (widget/row-texts.ts) until it's changed. Emptied, it's the default again.
 -->
 <script lang="ts">
+  import { ROW_TEXTS, type Row, type RowLang } from '../../widget/row-texts.ts';
   import { data } from '../lib/data.svelte.ts';
   import { tx } from '../lib/describe.ts';
   import { t } from '../lib/i18n/index.svelte.ts';
@@ -30,6 +34,17 @@
 
   let bad = $state(false);
   const savePage = async (value: string) => (bad = !(await data.setCoffeePage(value)));
+
+  const ROWS = ['feedback', 'coffee'] as const;
+  const LANGS = ['en', 'de'] as const;
+  const own = (row: Row, lang: RowLang) => current?.texts?.[row]?.[lang] ?? '';
+  function saveText(field: HTMLElement & { value: string }, row: Row, lang: RowLang, value: string) {
+    const typed = value.replace(/\s+/g, ' ').trim();
+    const text = typed === ROW_TEXTS[row][lang] ? '' : typed;
+    // An emptied field shows the default at once, also when it was the default before.
+    field.value = text || ROW_TEXTS[row][lang];
+    if (text !== own(row, lang)) data.setRowText(row, lang, text);
+  }
 </script>
 
 <div class="hd">
@@ -68,7 +83,59 @@
   {/if}
 </section>
 
+<section class="card">
+  <div class="cardh"><span>{t('texts.title')}</span></div>
+  <p class="about">{t('texts.hint')}</p>
+  {#each ROWS as row (row)}
+    <div class="texts" role="group" aria-labelledby={`texts-${row}`}>
+      <h2 class="gh" id={`texts-${row}`}>{t(row === 'feedback' ? 'feedback.buttonColumn' : 'coffee.column')}</h2>
+      {#each LANGS as lang (lang)}
+        <div class="text">
+          <ewo-field multiline autogrow rows={2} label={t(lang === 'en' ? 'texts.en' : 'texts.de')} maxlength={120} counter value={own(row, lang) || ROW_TEXTS[row][lang]} onchange={(e) => saveText(e.currentTarget, row, lang, e.detail.value)}></ewo-field>
+          {#if own(row, lang)}
+            <button class="lnk reset" type="button" onclick={() => data.setRowText(row, lang, '')}>{t('texts.reset')}</button>
+          {/if}
+        </div>
+      {/each}
+    </div>
+  {/each}
+</section>
+
 <style>
+  .about {
+    margin: 0;
+    padding: 12px 16px 0;
+    font-size: var(--ewo-text-xs);
+    line-height: 1.4;
+    color: var(--ewo-fg-3);
+  }
+  .texts {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px 32px;
+    padding: 14px 16px 16px;
+  }
+  @media (min-width: 720px) {
+    .texts {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .texts + .texts {
+    border-top: 1px solid var(--ewo-line);
+  }
+  .texts .gh {
+    grid-column: 1 / -1;
+  }
+  .text {
+    display: grid;
+    align-content: start;
+    gap: 6px;
+    min-width: 0;
+  }
+  .reset {
+    justify-self: start;
+    font-size: var(--ewo-text-xs);
+  }
   .back {
     justify-self: start;
     font-size: var(--ewo-text-sm);

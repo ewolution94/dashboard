@@ -2,6 +2,7 @@
 // requires for every change.
 
 import type { Json, Manifest, Text } from '../../vendor/ewo/elements/config-core.js';
+import type { Row, RowLang } from '../../widget/row-texts.ts';
 
 export interface AppInfo {
   slug: string;
@@ -49,6 +50,8 @@ export interface State {
   errorsOn?: string[];
   /** The coffee row: the page it leads to ('' for none yet) and the apps where it's switched on. */
   coffee?: { url: string; on: string[] };
+  /** The owner's own words for the two rows; what's missing says the default (widget/row-texts.ts). */
+  texts?: Partial<Record<Row, Partial<Record<RowLang, string>>>>;
 }
 
 export type ErrorStatus = 'new' | 'seen' | 'fixed' | 'ignored' | 'regressed';
@@ -213,6 +216,8 @@ export const putFeedbackButton = (slug: string, show: boolean) => call<{ ok: tru
 export const putCoffee = (slug: string, show: boolean) => call<{ ok: true }>(`/api/coffee/${encodeURIComponent(slug)}`, { method: 'PUT', body: JSON.stringify({ show }) });
 
 export const putCoffeePage = (url: string) => call<{ ok: true; url: string }>('/api/coffee', { method: 'PUT', body: JSON.stringify({ url }) });
+
+export const putRowText = (row: Row, lang: RowLang, text: string) => call<{ ok: true; text: string }>(`/api/texts/${row}`, { method: 'PUT', body: JSON.stringify({ lang, text }) });
 
 /** One of What's new's notes (Census's /v1/notes, through /api/notes). The deploy and the shipped sentence are its key. */
 export interface WhatsNewNote {
