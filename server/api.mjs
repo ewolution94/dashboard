@@ -28,7 +28,7 @@
 //   PUT  /api/notes                   { deploy, note, hidden?, text? } — hide, show, reword (text null: as shipped)
 //   GET  /api/notices                 every update notice, newest first, the apps that take them, and
 //                                     the drafts those announced (notices.mjs)
-//   POST /api/notices                 { app, style, title: { en, de? }, body: { en, de? }, href? } — out at once
+//   POST /api/notices                 { app, style, title: { en, de? }, body: { en, de? } or lines: [{ en, de? }] (2–6), href? } — out at once
 //   PUT  /api/notices/<id>            the same without `app`: reworded, not shown again
 //   POST /api/notices/<id>/end        taken back
 //   DELETE /api/notices/<id>          gone from the list too

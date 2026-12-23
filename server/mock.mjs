@@ -102,4 +102,10 @@ export const noticeDraftsFixture = () => [
     body: { de: 'Wenn du ein Team in der Tabelle öffnest, wächst die Karte daneben nicht mehr mit.' },
     href: '/',
   },
+  {
+    note: 'A Stats tab shows each team’s leaders and ranks.',
+    title: { en: 'Stats for every team', de: 'Statistik für jedes Team' },
+    body: { de: 'Ein neuer Tab „Statistik“ zeigt die Besten jedes Teams und ihre Plätze.' },
+    href: '/stats',
+  },
 ];

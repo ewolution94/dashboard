@@ -13,9 +13,10 @@
 // Tell visitors on that note opens the form filled in. Nothing goes out by itself.
 //
 // An app has one live notice at most: the newest that wasn't ended, for 30 days. A visitor who missed
-// two updates sees the last one.
+// two updates sees the last one, so several release notes go out together: a notice carries either one
+// text (`body`) or a short list of `lines`, each in English and maybe German, one per note.
 
-export const LIMITS = { title: 60, body: 240, href: 200 };
+export const LIMITS = { title: 60, body: 240, href: 200, line: 240, lines: 6 };
 export const LIVE_DAYS = 30;
 /** Drafts kept per app, and the longest release note one can name. */
 export const DRAFTS = { max: 20, note: 300 };
@@ -27,7 +28,7 @@ const SCHEMA = `
     app TEXT NOT NULL,
     at TEXT NOT NULL,                -- when it went out: the device compares this with its first visit
     style TEXT NOT NULL,             -- 'banner' or 'dialog'
-    words TEXT NOT NULL,             -- JSON: { title: { en, de? }, body: { en, de? }, href? }
+    words TEXT NOT NULL,             -- JSON: { title: { en, de? }, body: { en, de? } or lines: [{ en, de? }], href? }
     ended_at TEXT                    -- taken back by the owner, or replaced by a newer one
   );
   CREATE INDEX IF NOT EXISTS notices_app ON notices (app, id);
@@ -61,10 +62,18 @@ export function cleanNotice(body) {
   if (!STYLES.has(body.style)) return { error: 'bad-style' };
   const title = pair(body.title, LIMITS.title);
   if (!title) return { error: 'bad-title' };
-  const text = pair(body.body, LIMITS.body);
-  if (!text) return { error: 'bad-text' };
   const href = ownPath(body.href);
   if (href === null) return { error: 'bad-link' };
+  // A list of one is the single text it always was.
+  if (Array.isArray(body.lines) && body.lines.length === 1 && !body.body) return cleanNotice({ ...body, lines: undefined, body: body.lines[0] });
+  if (body.lines !== undefined) {
+    if (body.body !== undefined || !Array.isArray(body.lines) || body.lines.length < 2 || body.lines.length > LIMITS.lines) return { error: 'bad-lines' };
+    const lines = body.lines.map((l) => pair(l, LIMITS.line));
+    if (lines.includes(null)) return { error: 'bad-lines' };
+    return { style: body.style, title, lines, ...(href && { href }) };
+  }
+  const text = pair(body.body, LIMITS.body);
+  if (!text) return { error: 'bad-text' };
   return { style: body.style, title, body: text, ...(href && { href }) };
 }
 
@@ -104,7 +113,7 @@ export function createNotices(db, { apps = () => [], start = () => false, now = 
   const until = (row) => new Date(Date.parse(row.at) + LIVE_DAYS * 24 * 3600_000);
   const isLive = (row) => !!row && !row.ended_at && until(row) > now();
   const toNotice = (row) => ({ id: row.id, app: row.app, at: row.at, style: row.style, ...JSON.parse(row.words), live: isLive(row), endedAt: row.ended_at ?? (isLive(row) ? null : until(row).toISOString()) });
-  const words = ({ title, body, href }) => JSON.stringify({ title, body, ...(href && { href }) });
+  const words = ({ title, body, lines, href }) => JSON.stringify({ title, ...(lines ? { lines } : { body }), ...(href && { href }) });
   const missing = { ok: false, status: 404, error: 'not-found' };
 
   return {

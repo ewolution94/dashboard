@@ -241,7 +241,9 @@ export type NoticeStyle = 'banner' | 'dialog';
 export interface NoticeWords {
   style: NoticeStyle;
   title: { en: string; de?: string };
-  body: { en: string; de?: string };
+  /** One text, or (several release notes at once) two to six lines in its place. */
+  body?: { en: string; de?: string };
+  lines?: { en: string; de?: string }[];
   /** A path in the app its button opens. */
   href?: string;
 }
@@ -255,8 +257,9 @@ export interface UpdateNotice extends NoticeWords {
 }
 
 /** Words an app brought with its release, for the release note they belong to. */
-export interface NoticeDraft extends Omit<NoticeWords, 'style'> {
+export interface NoticeDraft extends Omit<NoticeWords, 'style' | 'body' | 'lines'> {
   note: string;
+  body: { en: string; de?: string };
 }
 
 export const getNotices = () => call<{ notices: UpdateNotice[]; apps: string[]; drafts: Record<string, NoticeDraft[]> }>('/api/notices');

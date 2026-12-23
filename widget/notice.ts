@@ -28,7 +28,9 @@ export interface Notice {
   at: number;
   style: 'banner' | 'dialog';
   title: Words;
-  body: Words;
+  /** One text, or (several release notes at once) a short list of lines. */
+  body?: Words;
+  lines?: Words[];
   /** A path in the app. */
   href?: string;
   /** Only on the app's start page: a game's. */
@@ -80,14 +82,22 @@ const styles = css`
   .banner.out { opacity: 0; transition: opacity 180ms ease, transform 180ms ease; }
   .banner.back { transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1); }
   .still, .still.out, .still.back { animation: none; transition: none; }
-  strong { font-size: 15px; font-weight: 650; line-height: 1.35; text-wrap: balance; }
+  /* A long word wraps instead of widening the banner, which would push its buttons off the edge. */
+  .banner > *, .live { min-width: 0; }
+  strong { font-size: 15px; font-weight: 650; line-height: 1.35; text-wrap: balance; overflow-wrap: anywhere; }
   .text { margin: 0; font-size: 14px; line-height: 1.45; color: var(--ewo-fg-2, inherit); text-wrap: pretty; overflow-wrap: anywhere; }
+  ul.text { display: grid; gap: 4px; padding: 0; list-style: none; }
+  ul.text li { position: relative; padding-left: 16px; }
+  ul.text li::before { content: ''; position: absolute; left: 3px; top: 0.62em; width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: 0.55; }
+  /* A long list scrolls inside the banner; the swipe still works from the title. */
+  .banner ul.text { max-height: min(42vh, 260px); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
   .acts { display: flex; justify-content: flex-end; gap: 4px; margin: 4px -6px 0; }
   .btn { min-height: 40px; padding: 0 16px; border-radius: var(--ewo-r-pill, 999px); font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; touch-action: manipulation; }
   .quiet { color: var(--ewo-fg-2, inherit); }
   @media (hover: hover) and (pointer: fine) { .quiet:hover { background: var(--ewo-fill, transparent); } }
   .primary { background: var(--ewo-invert, CanvasText); color: var(--ewo-invert-ink, Canvas); }
   ewo-sheet .text { font-size: 15px; line-height: 1.5; }
+  ewo-sheet ul.text { gap: 8px; }
   .foot { display: flex; justify-content: flex-end; gap: 8px; }
   .foot .btn { min-height: 42px; padding: 0 18px; }
   @media (min-width: 720px) { .banner { left: auto; right: 20px; bottom: 20px; width: 400px; } }
@@ -106,12 +116,13 @@ export class EwoNotice extends EwoElement {
     super();
     this.root.innerHTML = `
       <section class="banner" part="banner" hidden>
-        <div class="live" aria-live="polite"><strong data-w="title"></strong><p class="text" data-w="body"></p></div>
+        <div class="live" aria-live="polite"><strong data-w="title"></strong><p class="text" data-w="body"></p><ul class="text" data-w="lines"></ul></div>
         <div class="acts"><button type="button" class="btn quiet" data-a="ok"></button><button type="button" class="btn primary" data-a="look"></button></div>
       </section>
       <ewo-sheet>
         <span slot="heading" data-w="title"></span>
         <p class="text" data-w="body"></p>
+        <ul class="text" data-w="lines"></ul>
         <div slot="footer" class="foot"><button type="button" class="btn quiet" data-a="ok"></button><button type="button" class="btn primary" data-a="look"></button></div>
       </ewo-sheet>`;
     this.#banner = this.root.querySelector('.banner')!;
@@ -171,10 +182,25 @@ export class EwoNotice extends EwoElement {
     this.#banner.setAttribute('aria-label', words.region);
     for (const node of this.root.querySelectorAll<HTMLElement>('[data-a]')) node.textContent = words[node.dataset.a as 'ok' | 'look'];
     if (!this.#notice) return;
-    const { title, body } = this.#notice;
-    this.#sheet.setAttribute('label', title[lang] || title.en);
-    for (const node of this.root.querySelectorAll<HTMLElement>('[data-w="title"]')) node.textContent = title[lang] || title.en;
-    for (const node of this.root.querySelectorAll<HTMLElement>('[data-w="body"]')) node.textContent = body[lang] || body.en;
+    const { title, body, lines } = this.#notice;
+    const say = (w: Words) => w[lang] || w.en;
+    this.#sheet.setAttribute('label', say(title));
+    for (const node of this.root.querySelectorAll<HTMLElement>('[data-w="title"]')) node.textContent = say(title);
+    const list = lines?.length ? lines : null;
+    for (const node of this.root.querySelectorAll<HTMLElement>('[data-w="body"]')) {
+      node.hidden = !!list;
+      node.textContent = list || !body ? '' : say(body);
+    }
+    for (const node of this.root.querySelectorAll<HTMLElement>('[data-w="lines"]')) {
+      node.hidden = !list;
+      node.replaceChildren(
+        ...(list ?? []).map((w) => {
+          const li = document.createElement('li');
+          li.textContent = say(w);
+          return li;
+        }),
+      );
+    }
   }
 
   /** The banner follows the finger sideways or down, and goes when it's let go far enough out. */

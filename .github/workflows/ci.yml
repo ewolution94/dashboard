@@ -154,6 +154,12 @@ jobs:
           test "$(notice '' '{"app":"verso","style":"banner","title":{"en":"a"},"body":{"en":"b"}}')" = 404
           test "$(notice /1/end '{}')" = 200
           curl -sf $apps/v1/feedback.js | grep -q '"clinch.ewolution.cloud":null'
+          # Several notes as one notice: the lines reach the script as a list; seven are refused.
+          test "$(notice '' '{"app":"clinch","style":"dialog","title":{"en":"CI list"},"lines":[{"en":"One"},{"en":"Two","de":"Zwei"}]}')" = 200
+          curl -sf $apps/v1/feedback.js | grep -q '"lines":\[{"en":"One"},{"en":"Two","de":"Zwei"}\]'
+          test "$(notice '' '{"app":"clinch","style":"dialog","title":{"en":"a"},"lines":[{"en":"1"},{"en":"2"},{"en":"3"},{"en":"4"},{"en":"5"},{"en":"6"},{"en":"7"}]}')" = 400
+          test "$(notice /2/end '{}')" = 200
+          curl -sf $apps/v1/feedback.js | grep -q '"clinch.ewolution.cloud":null'
           curl -sI $base/ | grep -qi "content-security-policy: default-src 'self'"
           curl -sI $base/ | grep -i "content-security-policy" | grep -q "connect-src 'self';"
           curl -sI $base/ | grep -qi "cache-control: no-cache"

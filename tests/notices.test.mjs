@@ -27,6 +27,32 @@ test('a notice needs English words, a known style, and a link inside the app', (
   assert.equal(cleanNotice(null).error, 'bad-body');
 });
 
+test('several notes go out as one notice: two to six lines, each like a text, in place of the text', () => {
+  const lines = [{ en: ' Stats tab ', de: 'Statistik' }, { en: 'Tabs you can drag.' }];
+  assert.deepEqual(cleanNotice(notice({ body: undefined, lines })), { style: 'banner', title: { en: 'Stats', de: 'Statistiken' }, lines: [{ en: 'Stats tab', de: 'Statistik' }, { en: 'Tabs you can drag.' }], href: '/stats' });
+  // A list of one is a plain text, so it looks as a single note always did.
+  assert.deepEqual(cleanNotice(notice({ body: undefined, lines: [{ en: 'Just this.' }] })).body, { en: 'Just this.' });
+  const many = Array.from({ length: 6 }, (_, i) => ({ en: `Line ${i + 1}`, de: 'x'.repeat(240) }));
+  assert.equal(cleanNotice(notice({ body: undefined, lines: many })).lines.length, 6);
+  for (const bad of [[...many, { en: 'seven' }], [], [{ en: 'ok' }, { de: 'nur Deutsch' }], [{ en: 'ok' }, { en: 'x'.repeat(241) }], [{ en: 'ok' }, 'text'], 'two lines'])
+    assert.equal(cleanNotice(notice({ body: undefined, lines: bad })).error, 'bad-lines', JSON.stringify(bad).slice(0, 40));
+  // Both at once is a mistake, not a choice.
+  assert.equal(cleanNotice(notice({ lines })).error, 'bad-lines');
+});
+
+test('a notice with lines is stored, rewritten and handed to the script as lines', (t) => {
+  const { notices } = open(t);
+  const lines = [{ en: 'One' }, { en: 'Two', de: 'Zwei' }, { en: 'Three' }];
+  const { notice: sent } = notices.add('clinch', notice({ body: undefined, lines, style: 'dialog' }));
+  assert.deepEqual([sent.lines, sent.body], [lines, undefined]);
+  assert.deepEqual(notices.live().clinch.lines, lines);
+  // Reworded back to one text, the lines are gone, and the other way round.
+  assert.deepEqual(notices.edit(sent.id, notice()).notice.lines, undefined);
+  assert.deepEqual(notices.edit(sent.id, notice({ body: undefined, lines: lines.slice(0, 2) })).notice.lines, lines.slice(0, 2));
+  assert.equal(notices.live().clinch.body, undefined);
+  assert.equal(notices.edit(sent.id, notice({ body: undefined, lines: [] })).error, 'bad-lines');
+});
+
 test('one notice is live per app: the newest, for 30 days, until it is taken back', (t) => {
   const { notices, clock } = open(t);
   assert.deepEqual(notices.live(), { clinch: null, stichle: null });

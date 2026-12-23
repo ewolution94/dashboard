@@ -3,6 +3,8 @@
   shows (ewolution.cloud/changes/), newest first. Hide one there, or reword it; "As shipped" takes the
   wording back. Census keeps the notes and the corrections and applies them itself (server/notes.mjs),
   so the deploy message and the Errors page still quote each note as it shipped.
+  Tell visitors picks a note for an update notice; more of the same app's notes join it, and the bar at
+  the bottom opens the notice with one line each (an app has one live notice, so they go out together).
 -->
 <script lang="ts">
   import { onMount, tick } from 'svelte';
@@ -28,6 +30,22 @@
   let notices: ReturnType<typeof Notices> | undefined = $state();
   let noticeApps = $state<string[]>([]);
   let field: HTMLElement | undefined = $state();
+  /** Notes picked for one notice: one app's, in the order picked. */
+  const PICK_MAX = 6;
+  let pick = $state<{ app: string; keys: string[] } | null>(null);
+  const picked = $derived(pick ? pick.keys.map((k) => notes.find((n) => keyOf(n) === k)).filter((n): n is WhatsNewNote => !!n) : []);
+  const pickName = $derived(picked[0]?.label ?? pick?.app ?? '');
+  function toggle(n: WhatsNewNote) {
+    const key = keyOf(n);
+    if (!pick || pick.app !== n.site) pick = { app: n.site, keys: [key] };
+    else if (pick.keys.includes(key)) pick = pick.keys.length > 1 ? { ...pick, keys: pick.keys.filter((k) => k !== key) } : null;
+    else if (pick.keys.length < PICK_MAX) pick = { ...pick, keys: [...pick.keys, key] };
+  }
+  function write() {
+    if (!pick || !picked.length) return;
+    void notices?.start(pick.app, picked.map((n) => ({ note: n.note, text: n.text })));
+    pick = null;
+  }
 
   const keyOf = (n: WhatsNewNote) => `${n.deploy}:${n.note}`;
   const inShow = (n: WhatsNewNote, s: Show) => (s === 'all' ? true : s === 'hidden' ? n.hidden : n.text !== null);
@@ -125,7 +143,8 @@
       {#each shown as n (keyOf(n))}
         {@const key = keyOf(n)}
         {@const open = editing === key}
-        <li class="it" class:hidden={n.hidden} class:busy={busy === key}>
+        {@const inPick = !!pick?.keys.includes(key)}
+        <li class="it" class:hidden={n.hidden} class:busy={busy === key} class:picked={inPick}>
           <span class="app"><AppIcon slug={n.site} name={n.label} size="sm" /><span class="nm">{n.label}</span></span>
           <div class="body">
             {#if open}
@@ -175,7 +194,19 @@
           {#if !open}
             <div class="ops">
               {#if noticeApps.includes(n.site)}
-                <ewo-button size="sm" variant="quiet" onclick={() => notices?.start(n.site, n.note, n.text)}>{t('notices.from')}</ewo-button>
+                {#if inPick}
+                  <ewo-button size="sm" label={t('notices.picked')} aria-pressed="true" onclick={() => toggle(n)}>
+                    <span slot="start" class="ic"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+                    {t('notices.picked')}
+                  </ewo-button>
+                {:else if pick?.app === n.site}
+                  <ewo-button size="sm" disabled={pick.keys.length >= PICK_MAX} title={pick.keys.length >= PICK_MAX ? t('notices.pickFull') : undefined} onclick={() => toggle(n)}>
+                    <span slot="start" class="ic"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg></span>
+                    {t('notices.pickAdd')}
+                  </ewo-button>
+                {:else if !pick}
+                  <ewo-button size="sm" variant="quiet" onclick={() => toggle(n)}>{t('notices.from')}</ewo-button>
+                {/if}
               {/if}
               <ewo-button size="sm" variant="quiet" onclick={() => startEdit(n)}>{t('notes.edit')}</ewo-button>
               {#if n.text !== null}
@@ -192,7 +223,61 @@
   {/if}
 </section>
 
+{#if pick && picked.length}
+  <div class="pickbar" role="region" aria-label={t('notices.heading')}>
+    <span class="pk"><AppIcon slug={pick.app} name={pickName} size="sm" /><span>{picked.length === 1 ? t('notices.pickBarOne', { app: pickName }) : t('notices.pickBar', { n: picked.length, app: pickName })}</span></span>
+    <span class="pa">
+      <ewo-button size="sm" variant="quiet" onclick={() => (pick = null)}>{t('notices.pickCancel')}</ewo-button>
+      <ewo-button size="sm" variant="primary" onclick={write}>
+        {t('notices.pickWrite')}
+        <span slot="end" class="ic"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+      </ewo-button>
+    </span>
+  </div>
+{/if}
+
 <style>
+  .pickbar {
+    position: sticky;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    z-index: 5;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    margin-top: 4px;
+    padding: 10px 12px 10px 14px;
+    background: var(--ewo-bg-raised);
+    border: 1px solid var(--ewo-line-strong);
+    border-radius: var(--ewo-r-lg, 16px);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 10px 30px rgb(0 0 0 / 0.16);
+  }
+  .pk {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+  .pa {
+    display: flex;
+    gap: 6px;
+    margin-left: auto;
+  }
+  .pickbar svg,
+  .ic {
+    display: inline-flex;
+  }
+  .ic,
+  .ic svg {
+    width: 14px;
+    height: 14px;
+  }
+  .it.picked {
+    background: var(--ewo-fill);
+  }
   .head {
     display: flex;
     flex-wrap: wrap;

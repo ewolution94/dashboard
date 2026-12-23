@@ -185,6 +185,14 @@ and path as feedback, so no app's forwarder changes: the widget posts a batch to
   sentence, letter for letter. The app announces them with its manifest when it starts; Tell visitors on
   that note then opens the form filled in, still to be sent by hand. A draft that can't be used is
   dropped with a line in the log.
+  **Several notes as one notice**: Add to the notice on up to six notes of one app, then Write the
+  notice, opens the form with one line per note (the draft's German where there is one, the note's own
+  sentence or its rewording in English), a title both drafts share or "What's new in …", the dialog
+  from three lines on, and the button's page only when the notes agree on one. Lines can be edited,
+  removed, added and reordered (by the grip alone on a phone). Such a notice stores `lines` (2–6 of
+  `{ en, de? }`, each up to 240 characters) instead of `body`, never both; a list of one is saved as a
+  `body`. The script shows the lines as a short list, which scrolls inside a banner past 42 % of the
+  screen.
 - **Telegram** (`server/alerts.mjs`), through Census, which holds the bot: **each bug report or idea
   as it comes in** (`POST /v1/alerts/feedback`), and **the day's errors once in the evening**
   (`POST /v1/alerts/errors`, 19:00 local or `DASHBOARD_DIGEST_AT`) — every group that became new or

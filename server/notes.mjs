@@ -68,13 +68,15 @@ export function notesFixture(now = Date.now()) {
   let notes = [
     ['clinch', 'Clinch', 2 * H, 'Opening a team’s row in the standings no longer stretches the division card next to it.'],
     ['clinch', 'Clinch', 2 * H, 'Team logos in the standings sit in the middle of their rows again.'],
+    ['clinch', 'Clinch', 26 * H, 'A Stats tab shows each team’s leaders and ranks.'],
+    ['clinch', 'Clinch', 26 * H, 'Tabs can be reordered by dragging them.'],
     ['axioma', 'Axioma', 30 * H, 'Cards for sale get a Photos button that lays their photos out as one picture with name and price for the sales post.'],
     ['wichtle', 'Wichtle', 52 * H, 'The organiser says whether gifts come secretly or with a name, and the opened door says what to do.'],
     ['stichle', 'Stichle', 76 * H, 'Cards drop back with a tap outside the hand.'],
     ['fundus', 'Fundus', 100 * H, 'Tap tempo counts the beats you tap and shows the tempo as you go.'],
   ].map(([site, label, ago, note], i) => ({ deploy: 100 - Math.floor(i / 2), note, site, label, at: now - ago, hidden: false, text: null }));
-  notes[3] = { ...notes[3], hidden: true };
-  notes[4] = { ...notes[4], text: 'Cards drop back to your hand with a tap beside it.' };
+  notes[5] = { ...notes[5], hidden: true };
+  notes[6] = { ...notes[6], text: 'Cards drop back to your hand with a tap beside it.' };
   return {
     list: () => notes,
     fix({ deploy, note, hidden, text }) {
