@@ -86,6 +86,11 @@ export const de: Record<MessageKey, string> = {
   'load.failed': 'Dashboard nicht erreichbar',
   'load.failedHint': 'Der Server hat nicht geantwortet. Vielleicht startet er gerade neu.',
   'load.retry': 'Nochmal versuchen',
+  'load.away': 'Dashboard nicht erreichbar. So war der Stand um {when}; es fragt von selbst wieder nach.',
+  'leave.heading': 'Verlassen, ohne zu speichern?',
+  'leave.body': 'Was du hier geschrieben hast, ist noch nicht gespeichert und wäre weg.',
+  'leave.stay': 'Weiterschreiben',
+  'leave.go': 'Verlassen',
   'missing.heading': 'Hier ist nichts',
   'missing.body': 'Diese Adresse ist keine Seite von Dashboard, oder die App steht nicht im Katalog.',
 

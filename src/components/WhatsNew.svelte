@@ -12,6 +12,7 @@
   import { fixNote, getNotes, type WhatsNewNote } from '../lib/api.ts';
   import { when } from '../lib/describe.ts';
   import { t, type MessageKey } from '../lib/i18n/index.svelte.ts';
+  import { leave } from '../lib/leave.svelte.ts';
   import { SignedOut } from '../lib/session.ts';
   import AppIcon from './AppIcon.svelte';
   import Notices from './Notices.svelte';
@@ -44,8 +45,7 @@
   }
   function write() {
     if (!pick || !picked.length) return;
-    void notices?.start(pick.app, picked.map((n) => ({ note: n.note, text: n.text })));
-    pick = null;
+    notices?.start(pick.app, picked.map((n) => ({ note: n.note, text: n.text })), () => (pick = null));
   }
 
   const keyOf = (n: WhatsNewNote) => `${n.deploy}:${n.note}`;
@@ -58,6 +58,13 @@
   const count = (s: Show) => notes.filter((n) => inShow(n, s)).length;
   const showOptions = $derived((['all', 'hidden', 'edited'] as Show[]).map((value) => ({ value, label: `${t(`notes.show.${value}` as MessageKey)} ${count(value)}` })));
   const clean = $derived(draft.trim().replace(/\s+/g, ' '));
+
+  /** The note being reworded says something new that isn't saved. */
+  const reworded = () => {
+    const note = editing !== null && notes.find((n) => keyOf(n) === editing);
+    return !!note && clean !== (note.text ?? note.note);
+  };
+  $effect(() => leave.hold(reworded));
 
   let ask = 0;
   async function load() {
@@ -98,7 +105,9 @@
     }
   }
 
-  async function startEdit(note: WhatsNewNote) {
+  const startEdit = (note: WhatsNewNote) => (reworded() ? leave.try(() => void edit(note)) : void edit(note));
+
+  async function edit(note: WhatsNewNote) {
     editing = keyOf(note);
     draft = note.text ?? note.note;
     await tick();
@@ -129,7 +138,7 @@
 <Notices bind:this={notices} bind:apps={noticeApps} />
 
 <div class="chips">
-  <div class="scrollx"><ewo-segmented label={t('notes.showLabel')} value={show} options={showOptions} onchange={(e) => ((show = e.detail.value as Show), (editing = null))}></ewo-segmented></div>
+  <div class="scrollx"><ewo-segmented label={t('notes.showLabel')} value={show} options={showOptions} onchange={(e) => ((show = e.detail.value as Show), reworded() || (editing = null))}></ewo-segmented></div>
 </div>
 <div class="tools">
   <ewo-field class="search" type="search" size="sm" nolabel label={t('notes.search')} placeholder={t('notes.search')} value={query} oninput={(e) => (query = e.detail.value)}></ewo-field>

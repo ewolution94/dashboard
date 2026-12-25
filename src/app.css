@@ -10,6 +10,9 @@
   --side: 240px;
   /* A 1080p screen's width: wider than that, the shell keeps to it in the middle. */
   --group: 1920px;
+  /* A shade darker than Folio's in light: the badges' words on their own tint (4.5:1). */
+  --ewo-ok: light-dark(#05694a, #35d488);
+  --ewo-info: light-dark(#086a8a, #5ad1ff);
 }
 
 /* Two quick taps on a control must not zoom the page (learnings/ios-and-webkit.md). */

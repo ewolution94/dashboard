@@ -18,6 +18,9 @@ const REFRESH = 30_000;
 class Data {
   state = $state.raw<State | null>(null);
   failed = $state(false);
+  /** Out of reach although the page has something to show, which is from `asOf`. */
+  away = $state(false);
+  asOf = $state(0);
   /** Changes not yet confirmed: what the controls show meanwhile. null: back to built-in. */
   pending = $state<Record<string, Json | null>>({});
   /** The newest revision this page knows of: lists of revisions reload when it moves. */
@@ -42,11 +45,13 @@ class Data {
       const state = await getState();
       if (at !== this.#changes) return ask();
       this.state = state;
-      this.failed = false;
+      this.failed = this.away = false;
+      this.asOf = Date.now();
     };
     this.#loading ??= ask()
-      .catch(() => {
+      .catch((error) => {
         this.failed = true;
+        this.away = !(error instanceof SignedOut); // that one leads to the login by itself
       })
       .finally(() => {
         this.#loading = null;

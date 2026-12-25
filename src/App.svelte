@@ -7,10 +7,11 @@
   import { data } from './lib/data.svelte.ts';
   import { router } from './lib/router.svelte.ts';
   import { appBy, pagesOf } from './lib/describe.ts';
-  import { t } from './lib/i18n/index.svelte.ts';
+  import { locale, t } from './lib/i18n/index.svelte.ts';
   import Sidebar from './components/Sidebar.svelte';
   import TopBar from './components/TopBar.svelte';
   import Settings from './components/Settings.svelte';
+  import Leave from './components/Leave.svelte';
   import Overview from './components/Overview.svelte';
   import Family from './components/Family.svelte';
   import AppPage from './components/AppPage.svelte';
@@ -40,6 +41,12 @@
   <TopBar />
   <main class="main">
     <div class="pg">
+      {#if data.state && data.away}
+        <div class="away" role="status">
+          <span>{t('load.away', { when: new Date(data.asOf).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) })}</span>
+          <ewo-button size="sm" onclick={() => data.load()}>{t('load.retry')}</ewo-button>
+        </div>
+      {/if}
       {#if !data.state}
         {#if data.failed}
           <ewo-empty heading={t('load.failed')} tone="bad">
@@ -80,10 +87,26 @@
   </main>
 </div>
 <Settings />
+<Leave />
 
 <style>
   .main {
     min-width: 0;
+  }
+  .away {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    margin-bottom: 16px;
+    padding: 10px 14px;
+    border: 1px solid color-mix(in srgb, var(--ewo-bad) 45%, var(--ewo-line));
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--ewo-bad) 7%, transparent);
+  }
+  .away span {
+    flex: 1 1 22ch;
   }
   @media (min-width: 1921px) {
     .main {

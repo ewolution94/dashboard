@@ -12,6 +12,8 @@
 //   /apps/<slug>           one app's settings
 //   /apps/<slug>/<page>    one of its layout pages (Atrium's wall, the landing's pins, …)
 
+import { leave } from './leave.svelte.ts';
+
 export type Route =
   | { name: 'overview' }
   | { name: 'family' }
@@ -77,17 +79,42 @@ class Router {
   #depth = depthOf(history.state);
   /** history.back() takes a moment; a second press in it would go back twice. */
   #leaving = 0;
+  /** The popstate our own way back to a held page causes: nothing to draw. */
+  #returning = false;
+  /** The owner said yes to leaving; the step on its way isn't asked about again. */
+  #sure = false;
 
   constructor() {
     addEventListener('popstate', (event) => {
-      this.#depth = depthOf(event.state);
+      const depth = depthOf(event.state);
+      const steps = depth - this.#depth;
       this.#leaving = 0;
+      if (this.#returning) {
+        this.#returning = false;
+        return;
+      }
+      if (steps && !this.#sure && leave.holding()) {
+        // The browser has gone already: back to the page with the text, and there again on a yes.
+        this.#returning = true;
+        history.go(-steps);
+        leave.try(() => {
+          this.#sure = true;
+          history.go(steps);
+        });
+        return;
+      }
+      this.#sure = false;
+      this.#depth = depth;
       this.route = parse(location.pathname);
     });
   }
 
   go(path: string) {
     if (path === location.pathname) return;
+    leave.try(() => this.#to(path));
+  }
+
+  #to(path: string) {
     this.#depth += 1;
     history.pushState({ depth: this.#depth }, '', path);
     this.route = parse(path);

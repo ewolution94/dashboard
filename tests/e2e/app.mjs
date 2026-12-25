@@ -189,6 +189,45 @@ export default {
       await page.waitForTimeout(600);
       assert.equal(await box.evaluate((el) => el.checked), false);
     },
+    'a half-written notice is asked about before it goes': async (t) => {
+      const page = await open(t, '/errors');
+      await page.locator('a[href="/whats-new"]:visible').first().click();
+      const ask = page.locator('ewo-sheet.leave[open]');
+      const title = page.locator('form ewo-field').first();
+      const nav = (at) => page.locator(`a[href="${at}"]:visible`).first();
+      await page.getByRole('button', { name: 'New notice' }).click();
+      // Nothing written: it lets go without a word.
+      await nav('/history').click();
+      await page.getByRole('heading', { name: 'History' }).first().waitFor();
+      assert.equal(await ask.count(), 0);
+      await nav('/whats-new').click();
+      await page.getByRole('button', { name: 'New notice' }).click();
+      await title.locator('input').fill('Half a thought');
+      await nav('/history').click();
+      await ask.waitFor();
+      await ask.getByRole('button', { name: 'Keep writing' }).click();
+      await ask.waitFor({ state: 'detached' });
+      assert.equal(await title.locator('input').inputValue(), 'Half a thought');
+      // The browser's Back too, and the address stays the page's.
+      await page.goBack().catch(() => {});
+      await ask.waitFor();
+      await t.until(() => new URL(page.url()).pathname === '/whats-new', 'the address to come back');
+      await ask.getByRole('button', { name: 'Leave', exact: true }).click();
+      await t.until(() => new URL(page.url()).pathname === '/history', 'Back to go on');
+      await page.locator('form').waitFor({ state: 'detached' });
+    },
+    'out of reach is said, and goes when it’s back': async (t) => {
+      const page = await open(t, '/family');
+      t.quiet(FAILS);
+      await page.route('**/api/state', (route) => route.abort());
+      await comeBack(page);
+      const away = page.locator('.away');
+      await away.waitFor();
+      assert.match(await away.innerText(), /can’t be reached.*\d\d:\d\d/s);
+      await page.unroute('**/api/state');
+      await away.getByRole('button', { name: 'Try again' }).click();
+      await away.waitFor({ state: 'detached' });
+    },
     'a double click on Delete asks, it doesn’t delete': async (t) => {
       const page = await open(t, '/feedback');
       await page.locator('.it .row').first().click();

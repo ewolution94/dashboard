@@ -84,6 +84,11 @@ export const en = {
   'load.failed': 'Dashboard can’t be reached',
   'load.failedHint': 'The server didn’t answer. It may be restarting.',
   'load.retry': 'Try again',
+  'load.away': 'Dashboard can’t be reached. This is how things were at {when}; it asks again by itself.',
+  'leave.heading': 'Leave without saving?',
+  'leave.body': 'What you’ve written here isn’t saved yet and would be lost.',
+  'leave.stay': 'Keep writing',
+  'leave.go': 'Leave',
   'missing.heading': 'Nothing here',
   'missing.body': 'This address isn’t one of Dashboard’s pages, or the app isn’t in the catalogue.',
 

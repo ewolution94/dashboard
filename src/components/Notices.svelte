@@ -13,6 +13,7 @@
   import { scopeName, when } from '../lib/describe.ts';
   import { translate } from '../lib/i18n/core.ts';
   import { locale, t } from '../lib/i18n/index.svelte.ts';
+  import { leave } from '../lib/leave.svelte.ts';
   import { SignedOut } from '../lib/session.ts';
   import AppIcon from './AppIcon.svelte';
 
@@ -93,7 +94,17 @@
   }
   onMount(load);
 
-  async function open(id: number | 'new', from: Partial<UpdateNotice> = {}) {
+  /** The form as it opened: written in since, leaving it asks first. */
+  let opened = '';
+  const written = () => JSON.stringify([titleEn, titleDe, href, lines.map((l) => [l.en, l.de])]);
+  const unfinished = () => editing !== null && written() !== opened;
+  $effect(() => leave.hold(unfinished));
+  /** Another notice takes this form's place: with something written in it, the owner is asked. */
+  const instead = (go: () => void) => (unfinished() ? leave.try(go) : go());
+
+  const open = (id: number | 'new', from: Partial<UpdateNotice> = {}) => instead(() => void fillIn(id, from));
+
+  async function fillIn(id: number | 'new', from: Partial<UpdateNotice>, differ = false) {
     editing = id;
     app = from.app ?? sorted[0] ?? '';
     const given = from.lines?.length ? from.lines : [from.body ?? { en: '' }];
@@ -103,7 +114,8 @@
     titleEn = from.title?.en ?? '';
     titleDe = from.title?.de ?? '';
     href = from.href ?? '';
-    hrefsDiffer = false;
+    hrefsDiffer = differ;
+    opened = written();
     await tick();
     form?.querySelector<HTMLElement>('ewo-field')?.focus({ preventScroll: true });
     form?.scrollIntoView({ block: 'start', behavior: 'smooth' });
@@ -115,19 +127,22 @@
    * if any. The title is the drafts' when they share one, else "What's new in …"; the button's page
    * only when the drafts agree on one.
    */
-  export async function start(slug: string, notes: { note: string; text: string | null }[]) {
+  export function start(slug: string, notes: { note: string; text: string | null }[], picked: () => void) {
     const found = notes.map(({ note, text }) => ({ note, text, draft: drafts[slug]?.find((d) => d.note === note) }));
     const titles = new Set(found.map((f) => (f.draft ? `${f.draft.title.en}\n${f.draft.title.de ?? ''}` : '')));
     const shared = titles.size === 1 && found[0].draft ? found[0].draft.title : null;
     const app = name(slug);
     const hrefs = new Set(found.map((f) => f.draft?.href).filter(Boolean));
-    await open('new', {
+    const from = {
       app: slug,
       title: shared ?? { en: translate('notices.titleFor', { app }, 'en'), de: translate('notices.titleFor', { app }, 'de') },
       lines: found.map((f) => ({ en: f.text ?? f.draft?.body.en ?? f.note, de: f.draft?.body.de })),
       href: hrefs.size === 1 ? [...hrefs][0] : undefined,
+    };
+    instead(() => {
+      picked();
+      void fillIn('new', from, hrefs.size > 1);
     });
-    hrefsDiffer = hrefs.size > 1;
   }
 
   /**
