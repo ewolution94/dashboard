@@ -186,7 +186,7 @@ test("Folio's config helper, as an app runs it, sees a change made in the page a
     const before = config.etag();
     assert.equal((await write(`${s.page}/api/values/yksi/target`, { value: 200, since: 0 })).status, 200);
     assert.equal((await write(`${s.page}/api/values/family/theme`, { value: 'dark', since: 0 })).status, 200);
-    for (let i = 0; i < 40 && config.get().values.target !== 200; i++) await new Promise((r) => setTimeout(r, 25));
+    for (let i = 0; i < 80 && (config.get().values.target !== 200 || config.get().sources.theme !== 'family'); i++) await new Promise((r) => setTimeout(r, 25));
     assert.deepEqual([config.get().values.target, config.get().sources.theme], [200, 'family']);
     assert.notEqual(config.etag(), before);
     assert.match(config.inject('<html><head><title>Yksi</title></head></html>'), /<script type="application\/json" id="ewo-config">\{[^<]*"target":200/);
