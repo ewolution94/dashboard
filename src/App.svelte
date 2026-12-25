@@ -66,9 +66,10 @@
       {:else if route.name === 'whatsNew'}
         <WhatsNew />
       {:else if route.name === 'app' && app}
-        <AppPage {app} />
+        <!-- Anew per app: what's typed or asked on one app's page isn't about the next. -->
+        {#key app.slug}<AppPage {app} />{/key}
       {:else if route.name === 'page' && app && page}
-        <LayoutPage {app} {page} />
+        {#key `${app.slug}/${page.id}`}<LayoutPage {app} {page} />{/key}
       {:else}
         <ewo-empty heading={t('missing.heading')}>
           {t('missing.body')}

@@ -233,6 +233,10 @@ export const en = {
   'time.today': 'Today {time}',
   'time.yesterday': 'Yesterday {time}',
 
+  'signin.over': 'Your sign-in has run out.',
+  'signin.notSaved': 'Your sign-in has run out, so that wasn’t saved.',
+  'signin.go': 'Sign in',
+  'errors.detailFailed': 'The details didn’t load',
   'toast.alreadyBack': 'Already back: that value is the one there now.',
   'toast.changed': 'Changed elsewhere in the meantime. This page shows the new value now.',
   'toast.invalid': 'That value doesn’t fit the app’s manifest, so it wasn’t saved.',

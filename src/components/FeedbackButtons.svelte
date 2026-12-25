@@ -179,6 +179,13 @@
     letter-spacing: 0.06em;
     text-transform: uppercase;
   }
+  @media (max-width: 359px) {
+    /* The column heads stand beside it. */
+    .gh {
+      letter-spacing: 0;
+      text-transform: none;
+    }
+  }
   .grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);

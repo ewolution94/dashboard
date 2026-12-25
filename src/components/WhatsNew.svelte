@@ -12,6 +12,7 @@
   import { fixNote, getNotes, type WhatsNewNote } from '../lib/api.ts';
   import { when } from '../lib/describe.ts';
   import { t, type MessageKey } from '../lib/i18n/index.svelte.ts';
+  import { SignedOut } from '../lib/session.ts';
   import AppIcon from './AppIcon.svelte';
   import Notices from './Notices.svelte';
 
@@ -58,12 +59,17 @@
   const showOptions = $derived((['all', 'hidden', 'edited'] as Show[]).map((value) => ({ value, label: `${t(`notes.show.${value}` as MessageKey)} ${count(value)}` })));
   const clean = $derived(draft.trim().replace(/\s+/g, ' '));
 
+  let ask = 0;
   async function load() {
+    // Only the newest question's answer counts, and none from before a change (save).
+    const mine = ++ask;
     try {
-      notes = (await getNotes()).notes;
+      const got = await getNotes();
+      if (mine !== ask) return;
+      notes = got.notes;
       failed = false;
     } catch {
-      failed = true;
+      if (mine === ask) failed = true;
     } finally {
       loaded = true;
     }
@@ -76,15 +82,17 @@
   });
 
   async function save(note: WhatsNewNote, change: { hidden?: boolean; text?: string | null }, done: string) {
+    if (busy) return;
     const key = keyOf(note);
     busy = key;
     try {
       const { note: saved } = await fixNote(note, change);
+      ask++;
       notes = notes.map((n) => (keyOf(n) === key ? saved : n));
-      if (change.text !== undefined) editing = null;
+      if (change.text !== undefined && editing === key) editing = null;
       toast(done);
-    } catch {
-      toast(t('toast.failed'), { tone: 'bad' });
+    } catch (error) {
+      if (!(error instanceof SignedOut)) toast(t('toast.failed'), { tone: 'bad' });
     } finally {
       busy = null;
     }
@@ -121,7 +129,7 @@
 <Notices bind:this={notices} bind:apps={noticeApps} />
 
 <div class="chips">
-  <ewo-segmented label={t('notes.showLabel')} value={show} options={showOptions} onchange={(e) => ((show = e.detail.value as Show), (editing = null))}></ewo-segmented>
+  <div class="scrollx"><ewo-segmented label={t('notes.showLabel')} value={show} options={showOptions} onchange={(e) => ((show = e.detail.value as Show), (editing = null))}></ewo-segmented></div>
 </div>
 <div class="tools">
   <ewo-field class="search" type="search" size="sm" nolabel label={t('notes.search')} placeholder={t('notes.search')} value={query} oninput={(e) => (query = e.detail.value)}></ewo-field>
@@ -398,7 +406,8 @@
     flex-wrap: wrap;
     gap: 8px;
   }
-  @media (max-width: 759px) {
+  /* Beside the buttons a sentence needs a wide page; below that it has a line of its own. */
+  @media (max-width: 1180px) {
     .it {
       grid-template-columns: minmax(0, 1fr) auto;
       grid-template-areas: 'app meta' 'body body' 'ops ops';
@@ -409,6 +418,8 @@
       justify-content: flex-start;
       margin-left: -8px;
     }
+  }
+  @media (max-width: 759px) {
     .tools {
       flex-wrap: wrap;
     }

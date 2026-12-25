@@ -35,7 +35,7 @@
 
 <section class="card">
   <div class="cardh">
-    <span>{#if isSet}<i class="dot" aria-label={t('dot.set')}></i>{/if}{label}</span>
+    <span>{#if isSet}<i class="dot" role="img" aria-label={t('dot.set')}></i>{/if}{label}</span>
     <span class="n">{on === null ? items.length : t('items.on', { count: on, all: items.length })}</span>
     {#if isSet}<button type="button" class="lnk" onclick={() => data.set(app.slug, key, null)}>{t('row.backBuiltIn')}</button>{/if}
   </div>

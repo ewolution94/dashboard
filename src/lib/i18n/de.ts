@@ -235,6 +235,10 @@ export const de: Record<MessageKey, string> = {
   'time.today': 'Heute {time}',
   'time.yesterday': 'Gestern {time}',
 
+  'signin.over': 'Deine Anmeldung ist abgelaufen.',
+  'signin.notSaved': 'Deine Anmeldung ist abgelaufen, darum wurde das nicht gespeichert.',
+  'signin.go': 'Anmelden',
+  'errors.detailFailed': 'Die Einzelheiten wurden nicht geladen',
   'toast.alreadyBack': 'Schon zurück: Der Wert ist gerade der aktuelle.',
   'toast.changed': 'Inzwischen woanders geändert. Die Seite zeigt jetzt den neuen Wert.',
   'toast.invalid': 'Der Wert passt nicht zum Manifest der App und wurde nicht gespeichert.',

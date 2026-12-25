@@ -59,11 +59,11 @@
         ontheme-change={(e) => setFamily('theme', e.detail.value)}
       ></ewo-settings-basics>
       <ewo-switch row checked={fam.sounds === true} onchange={(e) => setFamily('sounds', e.detail.checked)}>
-        {#if 'sounds' in fam}<i class="dot" aria-label={t('dot.set')}></i>{/if}{labelOf('sounds', FAMILY.sounds)}
+        {#if 'sounds' in fam}<i class="dot" role="img" aria-label={t('dot.set')}></i>{/if}{labelOf('sounds', FAMILY.sounds)}
         <span slot="hint">{t('family.soundsHint', { count: withSounds })}</span>
       </ewo-switch>
       <div class="frow">
-        <span class="name">{#if 'motion' in fam}<i class="dot" aria-label={t('dot.set')}></i>{/if}{labelOf('motion', motion)}</span>
+        <span class="name">{#if 'motion' in fam}<i class="dot" role="img" aria-label={t('dot.set')}></i>{/if}{labelOf('motion', motion)}</span>
         <ewo-segmented
           stretch
           label={labelOf('motion', motion)}
@@ -103,7 +103,7 @@
                     {:else}
                       {@const mine = c.source === 'app' || c.source === 'family'}
                       <td class:chg={mine}>
-                        {#if mine}<i class="dot" aria-label={t('dot.set')}></i>{/if}<span class="full">{formatValue(FAMILY[key], c.value)}</span><span class="short">{short(key, c.value)}</span>
+                        {#if mine}<i class="dot" role="img" aria-label={t('dot.set')}></i>{/if}<span class="full">{formatValue(FAMILY[key], c.value)}</span><span class="short">{short(key, c.value)}</span>
                         <SourceBadge source={c.source} />
                       </td>
                     {/if}

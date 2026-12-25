@@ -10,6 +10,7 @@
   import { router } from '../lib/router.svelte.ts';
   import { FAMILY_KEYS, day, flagsOf, ownGroups, pagesOf, tx } from '../lib/describe.ts';
   import { t } from '../lib/i18n/index.svelte.ts';
+  import { doubled } from '../lib/press.ts';
   import AppIcon from './AppIcon.svelte';
   import HistoryTable from './HistoryTable.svelte';
   import SettingRow from './SettingRow.svelte';
@@ -34,7 +35,8 @@
     void app.slug;
     sure = false;
   });
-  async function forget() {
+  async function forget(event: MouseEvent) {
+    if (doubled(event)) return;
     if (!sure) {
       sure = true;
       return;

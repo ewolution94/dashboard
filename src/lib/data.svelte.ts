@@ -8,6 +8,7 @@
 import { toast } from '../../vendor/ewo/elements/toaster.js';
 import type { Json } from '../../vendor/ewo/elements/config-core.js';
 import { ApiError, forgetApp, getState, putCoffee, putCoffeePage, putErrorReports, putFeedbackButton, putRowText, putValue, revert as postRevert, type Revision, type State } from './api.ts';
+import { SignedOut } from './session.ts';
 import type { Row, RowLang } from '../../widget/row-texts.ts';
 import { t } from './i18n/index.svelte.ts';
 
@@ -23,6 +24,10 @@ class Data {
   rev = $derived(this.state?.rev ?? 0);
   #queued = new Map<string, Json | null>();
   #sending = new Set<string>();
+  /** What each setting's changes come to: whether the last of them was saved. */
+  #outcome = new Map<string, Promise<boolean>>();
+  /** Counts the changes: a state asked for before one of them no longer says how things are. */
+  #changes = 0;
   #loading: Promise<void> | null = null;
 
   constructor() {
@@ -32,11 +37,14 @@ class Data {
   }
 
   load(): Promise<void> {
-    this.#loading ??= getState()
-      .then((state) => {
-        this.state = state;
-        this.failed = false;
-      })
+    const ask = async (): Promise<void> => {
+      const at = this.#changes;
+      const state = await getState();
+      if (at !== this.#changes) return ask();
+      this.state = state;
+      this.failed = false;
+    };
+    this.#loading ??= ask()
       .catch(() => {
         this.failed = true;
       })
@@ -72,17 +80,19 @@ class Data {
 
   isPending = (scope: string, key: string) => id(scope, key) in this.pending;
 
-  /** Change a setting (null: back to built-in). Shows at once, saves in the background. */
-  set(scope: string, key: string, value: Json | null) {
+  /** Change a setting (null: back to built-in). Shows at once, saves in the background; says whether it was saved. */
+  set(scope: string, key: string, value: Json | null): Promise<boolean> {
     const k = id(scope, key);
     this.pending[k] = value;
     this.#queued.set(k, value);
-    void this.#send(scope, key);
+    let outcome = this.#outcome.get(k);
+    if (!outcome) this.#outcome.set(k, (outcome = this.#send(scope, key)));
+    return outcome;
   }
 
-  async #send(scope: string, key: string) {
+  async #send(scope: string, key: string): Promise<boolean> {
     const k = id(scope, key);
-    if (this.#sending.has(k)) return;
+    let saved = true;
     this.#sending.add(k);
     try {
       while (this.#queued.has(k)) {
@@ -92,7 +102,10 @@ class Data {
         try {
           const { revision } = await putValue(scope, key, value, since);
           if (revision) this.#apply(revision);
+          saved = true;
         } catch (error) {
+          saved = false;
+          this.#changes++; // a lost answer may have been a yes: ask how things are, from now on
           this.#queued.delete(k);
           this.#refused(error);
           await this.load();
@@ -100,11 +113,19 @@ class Data {
       }
     } finally {
       this.#sending.delete(k);
-      if (!this.#queued.has(k)) delete this.pending[k];
+      this.#outcome.delete(k);
+      // Changed again while the page was asking how things are: that one goes out now.
+      if (this.#queued.has(k)) this.#outcome.set(k, this.#send(scope, key));
+      else delete this.pending[k];
     }
+    return this.#outcome.get(k) ?? saved;
   }
 
+  #reverting = false;
+  /** One at a time: the row a second press meets may be another by then. */
   async revert(revision: Revision) {
+    if (this.#reverting) return;
+    this.#reverting = true;
     try {
       const { revision: made } = await postRevert(revision.id);
       if (made) this.#apply(made);
@@ -112,6 +133,8 @@ class Data {
     } catch (error) {
       this.#refused(error);
       await this.load();
+    } finally {
+      this.#reverting = false;
     }
   }
 
@@ -124,14 +147,14 @@ class Data {
     else off.add(slug);
     this.state = { ...state, feedbackOff: [...off].sort() };
     const k = `feedback-button\u0000${slug}`;
-    this.#sending.add(k);
+    this.#start(k);
     try {
       await putFeedbackButton(slug, show);
     } catch (error) {
       this.#refused(error);
       await this.load();
     } finally {
-      this.#sending.delete(k);
+      this.#done(k);
     }
   }
 
@@ -144,21 +167,21 @@ class Data {
     else on.delete(slug);
     this.state = { ...state, coffee: { ...state.coffee, on: [...on].sort() } };
     const k = `coffee\u0000${slug}`;
-    this.#sending.add(k);
+    this.#start(k);
     try {
       await putCoffee(slug, show);
     } catch (error) {
       this.#refused(error);
       await this.load();
     } finally {
-      this.#sending.delete(k);
+      this.#done(k);
     }
   }
 
   /** The page the coffee row leads to. False when the server won't take the address. */
   async setCoffeePage(url: string) {
     const k = 'coffee-page';
-    this.#sending.add(k);
+    this.#start(k);
     try {
       const saved = await putCoffeePage(url);
       if (this.state?.coffee) this.state = { ...this.state, coffee: { ...this.state.coffee, url: saved.url } };
@@ -168,7 +191,7 @@ class Data {
       this.#refused(error);
       return true;
     } finally {
-      this.#sending.delete(k);
+      this.#done(k);
     }
   }
 
@@ -179,14 +202,14 @@ class Data {
     const show = (value: string) => (this.state = { ...this.state!, texts: { ...this.state!.texts, [row]: { ...this.state!.texts?.[row], [lang]: value || undefined } } });
     show(text);
     const k = `text\u0000${row}\u0000${lang}`;
-    this.#sending.add(k);
+    this.#start(k);
     try {
       show((await putRowText(row, lang, text)).text);
     } catch (error) {
       this.#refused(error);
       await this.load();
     } finally {
-      this.#sending.delete(k);
+      this.#done(k);
     }
   }
 
@@ -199,14 +222,14 @@ class Data {
     else list.delete(slug);
     this.state = { ...state, errorsOn: [...list] };
     const k = `error-reports\u0000${slug}`;
-    this.#sending.add(k);
+    this.#start(k);
     try {
       await putErrorReports(slug, on);
     } catch (error) {
       this.#refused(error);
       await this.load();
     } finally {
-      this.#sending.delete(k);
+      this.#done(k);
     }
   }
 
@@ -222,7 +245,19 @@ class Data {
     await this.load();
   }
 
+  /** A change that shows before the server has it: on until `done`, and no older state covers it. */
+  #start(k: string) {
+    this.#sending.add(k);
+    this.#changes++;
+  }
+
+  #done(k: string) {
+    this.#sending.delete(k);
+    this.#changes++;
+  }
+
   #refused(error: unknown) {
+    if (error instanceof SignedOut) return;
     const code = error instanceof ApiError ? error.code : 'offline';
     const known: Record<string, Parameters<typeof t>[0]> = {
       changed: 'toast.changed',
@@ -244,6 +279,7 @@ class Data {
 
   /** A revision the server made: its value into the state, without a round trip. */
   #apply(revision: Revision) {
+    this.#changes++;
     const state = this.state;
     if (!state) return;
     const values = { ...state.values, [revision.scope]: { ...(state.values[revision.scope] ?? {}) } };

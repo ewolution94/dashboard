@@ -26,9 +26,11 @@
   const inApp = $derived(route.name === 'app' || route.name === 'page');
   let strip: HTMLElement | undefined = $state();
 
-  // The current tab scrolls into view when the page changes.
+  // The current tab scrolls into view when the page changes, and once the tabs have their words.
+  const words = $derived(tabs.map((tab) => tab.label).join());
   $effect(() => {
     void here;
+    void words;
     strip?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   });
 </script>
@@ -79,6 +81,7 @@
     display: flex;
     gap: 4px;
     overflow-x: auto;
+    scroll-padding-inline: 16px;
     scrollbar-width: none;
     margin: 0 calc(-1 * max(16px, env(safe-area-inset-right, 0px))) 0 calc(-1 * max(16px, env(safe-area-inset-left, 0px)));
     padding: 0 max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px));

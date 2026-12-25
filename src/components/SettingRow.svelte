@@ -35,7 +35,7 @@
     if (own.type !== 'int' && own.type !== 'number') return null;
     const { min, max, step = 1 } = own;
     if (min === undefined || max === undefined || (max - min) / step + 1 > 7) return null;
-    return Array.from({ length: Math.round((max - min) / step) + 1 }, (_, i) => min + i * step);
+    return Array.from({ length: Math.round((max - min) / step) + 1 }, (_, i) => Number((min + i * step).toFixed(6)));
   });
   let error = $state('');
 
@@ -61,7 +61,7 @@
 {#if own.type === 'bool' && !fixed}
   <div class="srow">
     <ewo-switch row checked={r.value === true} onchange={(e) => set(e.detail.checked)}>
-      {#if isSet}<i class="dot" aria-label={t('dot.set')}></i>{/if}{label}
+      {#if isSet}<i class="dot" role="img" aria-label={t('dot.set')}></i>{/if}{label}
       {#if help}<span slot="hint">{help}</span>{/if}
     </ewo-switch>
     {@render side()}
@@ -69,7 +69,7 @@
 {:else}
   <div class="srow">
     <div class="sl2">
-      <b>{#if isSet}<i class="dot" aria-label={t('dot.set')}></i>{/if}{label}</b>
+      <b>{#if isSet}<i class="dot" role="img" aria-label={t('dot.set')}></i>{/if}{label}</b>
       {#if help}<small>{help}</small>{/if}
     </div>
     {#if fixed}

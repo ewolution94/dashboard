@@ -129,15 +129,6 @@
     font-size: 12px;
     color: var(--ewo-fg-2);
   }
-  .scrollx {
-    overflow-x: auto;
-    scrollbar-width: none;
-    margin-inline: -4px;
-    padding: 4px;
-  }
-  .scrollx::-webkit-scrollbar {
-    display: none;
-  }
   .rows {
     display: grid;
   }
@@ -184,13 +175,14 @@
   }
   .dp {
     display: grid;
-    grid-template-columns: 48px minmax(0, 1fr);
+    grid-template-columns: 52px minmax(0, 1fr);
     gap: 8px;
     font-size: 12.5px;
     color: var(--ewo-fg-2);
     min-width: 0;
   }
   .dp time {
+    white-space: nowrap;
     color: var(--ewo-fg-3);
     font-size: 11.5px;
     padding-top: 1px;
@@ -215,7 +207,7 @@
     }
     .dp {
       grid-column: 2 / -1;
-      grid-template-columns: 44px minmax(0, 1fr);
+      grid-template-columns: 52px minmax(0, 1fr);
     }
   }
 </style>

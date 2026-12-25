@@ -228,6 +228,16 @@ npm run build && DASHBOARD_OPEN=1 DASHBOARD_DATA=.dev/prod npm start   # the pro
 | `DASHBOARD_DIGEST_AT` | `19:00` | when the day's errors go out on Telegram, local time (`HH:MM`) |
 | `DASHBOARD_MANIFESTS` | the catalogue's | `slug=url,…` in place of a catalogue `manifest` URL (a local landing, CI's smoke test) |
 
+The browser tests are Folio's runner with this app's own cases in `tests/e2e/app.mjs`, local only, never
+in CI; from `development/`:
+
+```bash
+node folio/e2e/run.mjs dashboard        # Chromium and WebKit, a seeded copy with stand-ins for Census and the landing
+```
+
+Dashboard is behind Cloudflare Access, and a login ends while a page is open. `src/lib/session.ts` then
+loads the page anew, which leads to the login; with something unsaved on it, it says so and waits.
+
 Folio's elements and helpers are vendored: in Folio, `npm run vendor -- dashboard`.
 
 ## Deploy (NAS)

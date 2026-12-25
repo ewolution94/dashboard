@@ -13,6 +13,7 @@
   import { scopeName, when } from '../lib/describe.ts';
   import { translate } from '../lib/i18n/core.ts';
   import { locale, t } from '../lib/i18n/index.svelte.ts';
+  import { SignedOut } from '../lib/session.ts';
   import AppIcon from './AppIcon.svelte';
 
   const MAX = { title: 60, body: 240, href: 200, line: 240, lines: 6 };
@@ -164,8 +165,8 @@
       await load();
       toast(done);
       return true;
-    } catch {
-      toast(t('toast.failed'), { tone: 'bad' });
+    } catch (error) {
+      if (!(error instanceof SignedOut)) toast(t('toast.failed'), { tone: 'bad' });
       return false;
     } finally {
       busy = false;
@@ -494,7 +495,12 @@
     .line .rm {
       grid-area: rm;
     }
-    .form,
+    .form {
+      padding-inline: 14px;
+    }
+  }
+  /* Beside the buttons a sentence needs a wide page; below that it has a line of its own. */
+  @media (max-width: 1180px) {
     .it {
       padding-inline: 14px;
     }

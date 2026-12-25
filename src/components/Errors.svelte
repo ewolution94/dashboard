@@ -15,6 +15,8 @@
   import { when } from '../lib/describe.ts';
   import { locale, t, tn, type MessageKey } from '../lib/i18n/index.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
+  import { doubled } from '../lib/press.ts';
+  import { SignedOut } from '../lib/session.ts';
   import SwitchesLink from './SwitchesLink.svelte';
 
   type Show = 'open' | 'new' | 'seen' | 'closed' | 'all';
@@ -34,6 +36,8 @@
   let allDeploys = $state(false);
   let opened = $state<number | null>(null);
   let detail = $state.raw<ErrorDetail | null>(null);
+  /** The opened group's details didn't come. */
+  let unread = $state(false);
   let ignoring = $state<number | null>(null);
   let now = $state(Date.now());
 
@@ -190,15 +194,19 @@
   const screen = (s: string) => t(`errors.screen.${s}` as MessageKey);
 
   // ── loading and changing ──
+  let ask = 0;
   async function load() {
+    // Only the newest question's answer counts: one from before a change would undo it on screen.
+    const mine = ++ask;
     try {
       const body = await getErrors();
+      if (mine !== ask) return;
       groups = body.groups;
       deploys = body.deploys;
       now = Date.now();
       failed = false;
     } catch {
-      failed = true;
+      if (mine === ask) failed = true;
     } finally {
       loaded = true;
     }
@@ -210,28 +218,38 @@
       return;
     }
     opened = g.id;
+    await read(g.id);
+  }
+  async function read(id: number) {
     detail = null;
+    unread = false;
     try {
-      const d = await getError(g.id);
-      if (opened === g.id) detail = d;
+      const d = await getError(id);
+      if (opened === id) detail = d;
     } catch {
-      toast(t('toast.failed'), { tone: 'bad' });
+      if (opened === id) unread = true;
     }
   }
   async function act(run: () => Promise<unknown>, done?: string) {
     try {
       await run();
       if (done) toast(done);
-    } catch {
-      toast(t('toast.failed'), { tone: 'bad' });
+    } catch (error) {
+      if (!(error instanceof SignedOut)) toast(t('toast.failed'), { tone: 'bad' });
     }
     await load();
-    if (opened != null) detail = await getError(opened).catch(() => detail);
+    const id = opened;
+    if (id != null) {
+      const d = await getError(id).catch(() => null);
+      // Another group may be open by now.
+      if (d && opened === id) detail = d;
+    }
     data.refresh();
   }
   const setStatus = (g: ErrorGroup, status: ErrorStatus) => status !== 'regressed' && status !== g.status && act(() => updateError(g.id, { status }));
   const setNote = (g: ErrorGroup, note: string) => note !== g.note && act(() => updateError(g.id, { note }), t('errors.noteSaved'));
-  function ignoreAll(g: ErrorGroup) {
+  function ignoreAll(event: MouseEvent, g: ErrorGroup) {
+    if (doubled(event)) return;
     if (ignoring !== g.id) {
       ignoring = g.id;
       return;
@@ -320,7 +338,7 @@
 
 <div class="tools">
   <div class="l">
-    <ewo-segmented label={t('errors.showLabel')} value={show} options={showOptions} onchange={(e) => ((show = e.detail.value as Show), (opened = null))}></ewo-segmented>
+    <div class="scrollx"><ewo-segmented label={t('errors.showLabel')} value={show} options={showOptions} onchange={(e) => ((show = e.detail.value as Show), (opened = null))}></ewo-segmented></div>
     <ewo-segmented
       label={t('errors.rangeLabel')}
       value={range}
@@ -391,7 +409,11 @@
           </button>
           {#if isOpened}
             <div class="detail">
-              {#if !detail}
+              {#if unread}
+                <ewo-empty compact tone="bad" heading={t('errors.detailFailed')}>
+                  <ewo-button slot="actions" size="sm" onclick={() => read(g.id)}>{t('load.retry')}</ewo-button>
+                </ewo-empty>
+              {:else if !detail}
                 <p class="sub">{t('errors.loadingDetail')}</p>
               {:else}
                 {@const chart = chartOf(detail, deploy)}
@@ -461,7 +483,7 @@
                   <ewo-field multiline autogrow rows={2} maxlength={2000} label={t('errors.note')} hint={t('errors.noteHint')} value={g.note} onchange={(e) => setNote(g, e.detail.value)}></ewo-field>
                   <div class="acts">
                     <ewo-button size="sm" onclick={() => copy([g])}>{t('errors.copy')}</ewo-button>
-                    <ewo-button size="sm" variant={ignoring === g.id ? 'danger' : 'quiet'} onclick={() => ignoreAll(g)}>{ignoring === g.id ? t('errors.ignoreLikeSure', { app: nameOf(g.app) }) : t('errors.ignoreLike')}</ewo-button>
+                    <ewo-button size="sm" variant={ignoring === g.id ? 'danger' : 'quiet'} onclick={(e) => ignoreAll(e, g)}>{ignoring === g.id ? t('errors.ignoreLikeSure', { app: nameOf(g.app) }) : t('errors.ignoreLike')}</ewo-button>
                   </div>
                 </div>
               {/if}

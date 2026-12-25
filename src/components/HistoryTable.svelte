@@ -9,6 +9,7 @@
   import { router } from '../lib/router.svelte.ts';
   import { baseIn, describeChange, labelOf, scopeName, specIn, when } from '../lib/describe.ts';
   import { t } from '../lib/i18n/index.svelte.ts';
+  import { doubled } from '../lib/press.ts';
 
   let { items, where = true, label }: { items: Revision[]; where?: boolean; label: string } = $props();
 
@@ -45,7 +46,7 @@
             {#if r.reverts}<small>{t('history.reverts', { id: r.reverts })}</small>{/if}
           </td>
           <td class="ch">{#if d.from}<s>{d.from}</s><span class="ar" aria-hidden="true">→</span>{/if}<b>{d.to}</b></td>
-          <td class="act"><ewo-button size="sm" onclick={() => data.revert(r)}>{t('history.revert')}</ewo-button></td>
+          <td class="act"><ewo-button size="sm" onclick={(e) => doubled(e) || data.revert(r)}>{t('history.revert')}</ewo-button></td>
         </tr>
       {/each}
     </tbody>

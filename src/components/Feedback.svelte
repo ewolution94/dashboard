@@ -13,6 +13,8 @@
   import { when } from '../lib/describe.ts';
   import { t, tn, type MessageKey } from '../lib/i18n/index.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
+  import { doubled } from '../lib/press.ts';
+  import { SignedOut } from '../lib/session.ts';
   import SwitchesLink from './SwitchesLink.svelte';
 
   type Show = 'open' | 'new' | 'planned' | 'closed' | 'all';
@@ -51,12 +53,17 @@
   );
   const mergingItem = $derived(items.find((item) => item.id === merging));
 
+  let ask = 0;
   async function load() {
+    // Only the newest question's answer counts: one from before a change would undo it on screen.
+    const mine = ++ask;
     try {
-      items = (await getFeedback()).items;
+      const got = await getFeedback();
+      if (mine !== ask) return;
+      items = got.items;
       failed = false;
     } catch {
-      failed = true;
+      if (mine === ask) failed = true;
     } finally {
       loaded = true;
     }
@@ -72,8 +79,8 @@
     try {
       await run();
       if (done) toast(done);
-    } catch {
-      toast(t('toast.failed'), { tone: 'bad' });
+    } catch (error) {
+      if (!(error instanceof SignedOut)) toast(t('toast.failed'), { tone: 'bad' });
     }
     await load();
     data.refresh();
@@ -90,7 +97,8 @@
     void act(() => mergeFeedback(from, target.id), t('feedback.merged', { from, into: target.id }));
   }
   const split = (reportId: number) => act(() => splitFeedback(reportId), t('feedback.splitDone', { id: reportId }));
-  function remove(item: FeedbackItem) {
+  function remove(event: MouseEvent, item: FeedbackItem) {
+    if (doubled(event)) return;
     if (deleting !== item.id) {
       deleting = item.id;
       return;
@@ -137,7 +145,7 @@
 </div>
 
 <div class="chips">
-  <ewo-segmented label={t('feedback.showLabel')} value={show} options={showOptions} onchange={(e) => ((show = e.detail.value as Show), (opened = null))}></ewo-segmented>
+  <div class="scrollx"><ewo-segmented label={t('feedback.showLabel')} value={show} options={showOptions} onchange={(e) => ((show = e.detail.value as Show), (opened = null))}></ewo-segmented></div>
   <ewo-segmented
     label={t('feedback.kindLabel')}
     value={kind}
@@ -236,7 +244,7 @@
                 <ewo-field multiline autogrow rows={2} maxlength={2000} label={t('feedback.note')} hint={t('feedback.noteHint')} value={item.note} onchange={(e) => setNote(item, e.detail.value)}></ewo-field>
                 <div class="acts">
                   <ewo-button size="sm" variant="quiet" disabled={items.length < 2} onclick={() => ((merging = item.id), (opened = null))}>{t('feedback.merge')}</ewo-button>
-                  <ewo-button size="sm" variant={deleting === item.id ? 'danger' : 'quiet'} onclick={() => remove(item)}>{deleting === item.id ? t('feedback.deleteSure') : t('feedback.delete')}</ewo-button>
+                  <ewo-button size="sm" variant={deleting === item.id ? 'danger' : 'quiet'} onclick={(e) => remove(e, item)}>{deleting === item.id ? t('feedback.deleteSure') : t('feedback.delete')}</ewo-button>
                 </div>
               </div>
             </div>
@@ -454,6 +462,7 @@
       flex-wrap: wrap;
     }
     .search {
+      flex-basis: 180px;
       max-width: none;
     }
   }

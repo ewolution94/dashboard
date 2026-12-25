@@ -9,6 +9,7 @@
   import { data } from '../lib/data.svelte.ts';
   import { itemLabel, labelOf, same, tx } from '../lib/describe.ts';
   import { t, tn } from '../lib/i18n/index.svelte.ts';
+  import { doubled } from '../lib/press.ts';
 
   let { app, key, spec, orders }: { app: AppInfo; key: string; spec: PickSpec; orders: { key: string; spec: OrderSpec }[] } = $props();
 
@@ -61,7 +62,7 @@
 <div class="pick">
   <section class="card">
     <div class="cardh">
-      <span>{#if isSet}<i class="dot" aria-label={t('dot.set')}></i>{/if}{label}</span>
+      <span>{#if isSet}<i class="dot" role="img" aria-label={t('dot.set')}></i>{/if}{label}</span>
       <span class="n">{t('pins.of', { count: picked.length, n: spec.n })}</span>
       {#if isSet || draft}<button type="button" class="lnk" onclick={reset}>{t('row.backBuiltIn')}</button>{/if}
     </div>
@@ -72,7 +73,7 @@
             <span class="num">{String(i + 1).padStart(2, '0')}</span>
             <span class="ln"><span>{name(id)}</span></span>
             <span class="lh">{hint(id)}</span>
-            <span class="acts"><ewo-button size="sm" label={t('pins.unpinOne', { name: name(id) })} onclick={() => unpin(id)}>{t('pins.unpin')}</ewo-button></span>
+            <span class="acts"><ewo-button size="sm" label={t('pins.unpinOne', { name: name(id) })} onclick={(e) => doubled(e) || unpin(id)}>{t('pins.unpin')}</ewo-button></span>
           </div>
         {:else}
           <div class="lrow empty">
@@ -95,7 +96,7 @@
   {@const isOrderSet = data.value(app.slug, list.key) !== undefined}
   <section class="card">
     <div class="cardh">
-      <span>{#if isOrderSet}<i class="dot" aria-label={t('dot.set')}></i>{/if}{labelOf(list.key, list.spec)}</span><span class="n">{list.shown.length}</span>
+      <span>{#if isOrderSet}<i class="dot" role="img" aria-label={t('dot.set')}></i>{/if}{labelOf(list.key, list.spec)}</span><span class="n">{list.shown.length}</span>
       {#if isOrderSet}<button type="button" class="lnk" onclick={() => data.set(app.slug, list.key, null)}>{t('row.backBuiltIn')}</button>{/if}
     </div>
     <ewo-reorder label={labelOf(list.key, list.spec)} arrows onchange={(e) => e.target === e.currentTarget && reorder(list, [...e.detail.order])}>
@@ -104,7 +105,7 @@
           <span class="num">{String(list.start + i + 1).padStart(2, '0')}</span>
           <span class="ln"><span>{name(id)}</span></span>
           <span class="lh">{hint(id)}</span>
-          <span class="acts"><ewo-button size="sm" label={t('pins.pinOne', { name: name(id) })} disabled={picked.length >= spec.n} onclick={() => pin(id)}>{t('pins.pin')}</ewo-button></span>
+          <span class="acts"><ewo-button size="sm" label={t('pins.pinOne', { name: name(id) })} disabled={picked.length >= spec.n} onclick={(e) => doubled(e) || pin(id)}>{t('pins.pin')}</ewo-button></span>
         </div>
       {/each}
     </ewo-reorder>

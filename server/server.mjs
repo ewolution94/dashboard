@@ -8,8 +8,9 @@
 //
 // The environment variables are in the README.
 
+import { createHash } from 'node:crypto';
 import http from 'node:http';
-import { createReadStream, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import zlib from 'node:zlib';
@@ -51,6 +52,12 @@ const MIME = {
 };
 const COMPRESSIBLE = new Set(['.html', '.js', '.css', '.json', '.webmanifest', '.svg', '.txt']);
 
+// The build writes the pre-paint script (public/boot.js) into the page; the policy allows it by its hash.
+const built = path.join(DIST, 'index.html');
+const inline = [...(existsSync(built) ? readFileSync(built, 'utf8') : '').matchAll(/<script>([\s\S]*?)<\/script>/g)].map(
+  ([, code]) => `'sha256-${createHash('sha256').update(code).digest('base64')}'`,
+);
+
 const SECURITY_HEADERS = {
   'x-content-type-options': 'nosniff',
   'strict-transport-security': 'max-age=31536000',
@@ -60,7 +67,7 @@ const SECURITY_HEADERS = {
   'x-robots-tag': 'noindex',
   'content-security-policy': [
     "default-src 'self'",
-    "script-src 'self'",
+    `script-src 'self' ${inline.join(' ')}`,
     // Svelte's style="" attributes; the shared elements use constructable stylesheets.
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data:",

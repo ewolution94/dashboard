@@ -1,6 +1,7 @@
 // The page's side of server/api.mjs. Same-origin fetches carry Sec-Fetch-Site, which the server
 // requires for every change.
 
+import { request } from './session.ts';
 import type { Json, Manifest, Text } from '../../vendor/ewo/elements/config-core.js';
 import type { Row, RowLang } from '../../widget/row-texts.ts';
 
@@ -177,7 +178,7 @@ export class ApiError extends Error {
 }
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(path, { ...init, headers: { accept: 'application/json', ...(init?.body ? { 'content-type': 'application/json' } : {}) } });
+  const res = await request(path, { ...init, headers: { accept: 'application/json', ...(init?.body ? { 'content-type': 'application/json' } : {}) } });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new ApiError(res.status, typeof body.error === 'string' ? body.error : `http-${res.status}`, body);
   return body as T;

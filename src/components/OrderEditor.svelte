@@ -16,7 +16,7 @@
 
 <section class="card">
   <div class="cardh">
-    <span>{#if isSet}<i class="dot" aria-label={t('dot.set')}></i>{/if}{label}</span><span class="n">{order.length}</span>
+    <span>{#if isSet}<i class="dot" role="img" aria-label={t('dot.set')}></i>{/if}{label}</span><span class="n">{order.length}</span>
     {#if isSet}<button type="button" class="lnk" onclick={() => data.set(app.slug, key, null)}>{t('row.backBuiltIn')}</button>{/if}
   </div>
   <ewo-reorder {label} arrows onchange={(e) => e.target === e.currentTarget && data.set(app.slug, key, e.detail.order)}>

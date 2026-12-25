@@ -10,6 +10,7 @@
 import type { Json } from '../../vendor/ewo/elements/config-core.js';
 import { dropDraft, putDraft } from './api.ts';
 import { data } from './data.svelte.ts';
+import { unsaved } from './session.ts';
 
 export interface Draft {
   /** What Apply saves: null is back to built-in. */
@@ -38,8 +39,10 @@ class Drafts {
 
   constructor() {
     if (typeof window === 'undefined') return;
+    const waiting = () => Object.keys(this.#all).some((k) => this.#changed(k));
+    unsaved.push(waiting);
     addEventListener('beforeunload', (event) => {
-      if (Object.keys(this.#all).some((k) => this.#changed(k))) event.preventDefault();
+      if (waiting()) event.preventDefault();
     });
   }
 
@@ -128,10 +131,14 @@ class Drafts {
     this.#put(k, { ...draft, value: draft.future[0], past: [...draft.past, draft.value], future: draft.future.slice(1) });
   }
 
-  apply(scope: string, key: string) {
+  /** The draft goes once the server has it: refused (offline, changed elsewhere), it's all still here. */
+  async apply(scope: string, key: string) {
     const k = id(scope, key);
-    if (this.#changed(k)) data.set(scope, key, this.#all[k].value);
-    this.#put(k, null);
+    const draft = this.#all[k];
+    if (draft && this.#changed(k) && !(await data.set(scope, key, draft.value))) return;
+    if (this.#all[k] === draft) this.#put(k, null);
+    // Arranged further meanwhile: what was applied is what it now differs from.
+    else if (draft && this.#all[k]?.id === draft.id) this.#all = { ...this.#all, [k]: { ...this.#all[k], base: draft.value } };
   }
 
   discard(scope: string, key: string) {

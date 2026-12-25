@@ -12,7 +12,8 @@ const DEFAULTS: Prefs = { language: 'system' };
 
 function load(): Prefs {
   try {
-    return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
+    const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}');
+    return { language: ['system', 'en', 'de'].includes(saved?.language) ? saved.language : DEFAULTS.language };
   } catch {
     return { ...DEFAULTS };
   }

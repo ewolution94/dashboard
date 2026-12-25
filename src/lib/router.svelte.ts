@@ -26,7 +26,12 @@ export type Route =
   | { name: 'missing' };
 
 function parse(pathname: string): Route {
-  const parts = pathname.split('/').filter(Boolean).map((p) => decodeURIComponent(p));
+  let parts: string[];
+  try {
+    parts = pathname.split('/').filter(Boolean).map((p) => decodeURIComponent(p));
+  } catch {
+    return { name: 'missing' }; // a mangled address: /apps/%E0%A4
+  }
   if (!parts.length) return { name: 'overview' };
   if (parts.length === 1 && parts[0] === 'family') return { name: 'family' };
   if (parts.length === 1 && parts[0] === 'history') return { name: 'history' };
@@ -64,29 +69,37 @@ export function pathOf(route: Route): string {
   }
 }
 
+const depthOf = (state: unknown) => Number((state as { depth?: number } | null)?.depth) || 0;
+
 class Router {
   route = $state<Route>(parse(location.pathname));
-  /** How many steps into the page the visitor went: Back goes back only within Dashboard. */
-  #depth = 0;
+  /** How many steps into the page the visitor went, kept with each address: Back goes back only within Dashboard. */
+  #depth = depthOf(history.state);
+  /** history.back() takes a moment; a second press in it would go back twice. */
+  #leaving = 0;
 
   constructor() {
-    addEventListener('popstate', () => {
-      this.#depth = Math.max(0, this.#depth - 1);
+    addEventListener('popstate', (event) => {
+      this.#depth = depthOf(event.state);
+      this.#leaving = 0;
       this.route = parse(location.pathname);
     });
   }
 
   go(path: string) {
     if (path === location.pathname) return;
-    history.pushState(null, '', path);
     this.#depth += 1;
+    history.pushState({ depth: this.#depth }, '', path);
     this.route = parse(path);
     scrollTo({ top: 0 });
   }
 
   back(fallback = '/') {
-    if (this.#depth > 0) history.back();
-    else this.go(fallback);
+    if (Date.now() - this.#leaving < 1000) return;
+    if (this.#depth > 0) {
+      this.#leaving = Date.now();
+      history.back();
+    } else this.go(fallback);
   }
 
   /** For <a href> inside the page: a plain click stays in the page, a modified one opens a tab. */
