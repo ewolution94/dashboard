@@ -99,6 +99,7 @@ export default {
       return { INTERNAL_PORT: '0', DASHBOARD_DATA: data, DASHBOARD_OPEN: '1', DASHBOARD_CENSUS: STAND, DASHBOARD_MANIFESTS: `landing=${STAND}/landing.json`, DASHBOARD_OPS: 'fixtures/ops.json' };
     },
   },
+  align: 'the menu is a column at the left, there is no header',
   pages: [
     { name: 'overview', path: '/', ready: '.strip, main ewo-empty' }, // offline it opens and says so: the settings are always the server's
     { name: 'family', path: '/family', ready: '.split' },
